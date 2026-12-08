@@ -84,7 +84,6 @@
   textarea { min-height: 76px; resize: vertical; }
   label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 
-  /* Auth */
   #authScreen {
     min-height: 100vh;
     display: flex;
@@ -106,7 +105,6 @@
   .auth-tabs button { flex: 1; }
   .field { margin-bottom: 11px; }
 
-  /* App Layout */
   #appScreen { display: none; min-height: 100vh; }
   .top-header {
     background: var(--header-bg);
@@ -129,7 +127,6 @@
   .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
   .header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-  /* Accounts Bar */
   .accounts-bar {
     background: var(--bar-bg);
     border-bottom: 1px solid var(--border);
@@ -158,7 +155,6 @@
   }
   body:not(.light-theme) .acc-pill.active { color: #020617; }
 
-  /* Navigation */
   .main-nav {
     background: var(--panel);
     border-bottom: 1px solid var(--border);
@@ -213,7 +209,6 @@
   .stat-label { font-size: 11.5px; color: var(--muted); }
   .stat-val { font-size: 18px; font-weight: bold; margin-top: 3px; }
 
-  /* Filter Toolbar */
   .filter-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -325,7 +320,6 @@
     padding: 4px 10px; border-radius: 999px; font-size: 11.5px; margin: 2px;
   }
 
-  /* Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -382,7 +376,6 @@
 
 <div id="toastBar" class="toast-bar"></div>
 
-<!-- Auth Screen (تایید فقط از طریق پنل ادمین) -->
 <div id="authScreen">
   <div class="auth-box">
     <h2 style="margin-top:0; color:var(--accent); font-size:19px;">ورود به پنل ژورنال شخصی</h2>
@@ -428,7 +421,6 @@
   </div>
 </div>
 
-<!-- Main App Screen -->
 <div id="appScreen">
   <header class="top-header" id="topHeaderBar">
     <div class="brand-area">
@@ -463,9 +455,7 @@
   </nav>
 
   <div class="container">
-    <!-- 1. Journal & Statement Section -->
     <section id="sec-journal" class="section-panel">
-      <!-- مدل جدید و کارآمد فیلترهای معاملاتی -->
       <div class="card">
         <div class="filter-toolbar">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -578,7 +568,6 @@
           محاسبه خودکار: با وارد کردن قیمت ورود، خروج، حد ضرر و حجم، مقدار سود/زیان بر اساس پیپ، سود/زیان دلاری ($)، درصد ریسک و وضعیت نتیجه (تارگت / حد ضرر / ریسک‌فری) به‌صورت خودکار محاسبه می‌شود.
         </div>
 
-        <!-- بخش آپلود فایل استیتمنت + پیست متن استیتمنت -->
         <div class="sub-box" style="margin-top:10px;">
           <h4 class="sub-title">ورود و آپلود فایل استیتمنت (MT4 / MT5 HTML / CSV / TXT)</h4>
           <div class="grid-2" style="align-items:end; margin-bottom:10px;">
@@ -624,13 +613,11 @@
       </div>
     </section>
 
-    <!-- 2. Analytics & Account Review Section -->
     <section id="sec-analytics" class="section-panel hidden">
       <div class="card">
         <h3 class="card-title">آنالیز و بررسی حساب معاملاتی (<span id="activeAccAnalyticsBadge">-</span>)</h3>
         <div class="grid-4" id="analyticsKpis"></div>
 
-        <!-- بخش جمع‌وجور نمایش Drawdown روزانه و کل معاملات -->
         <div class="sub-box" style="margin-top:12px;">
           <h4 class="sub-title" style="margin-bottom:8px;">وضعیت Drawdown (افت سرمایه روزانه و کل معاملات)</h4>
           <div class="grid-2" id="analyticsDrawdownBoxes"></div>
@@ -680,7 +667,6 @@
       </div>
     </section>
 
-    <!-- 3. Accounting Section -->
     <section id="sec-accounting" class="section-panel hidden">
       <div class="live-balance-card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
@@ -741,12 +727,10 @@
       </div>
     </section>
 
-    <!-- 4. Strategy Sections -->
     <section id="sec-framework" class="section-panel hidden">
       <div class="card">
         <h3 class="card-title">بخش های استراتژی معاملاتی</h3>
 
-        <!-- ۱. تکنیکال و ستاپ‌ها -->
         <div class="sub-box">
           <h4 class="sub-title">۱. تکنیکال و مدیریت ستاپ‌ها</h4>
           <div class="field">
@@ -763,7 +747,6 @@
           </div>
         </div>
 
-        <!-- ۲. نمادهای معاملاتی و تایم معاملاتی مجاز -->
         <div class="sub-box">
           <h4 class="sub-title">۲. نمادهای معاملاتی و تایم معاملاتی مجاز</h4>
           <div class="grid-2">
@@ -794,7 +777,6 @@
           </div>
         </div>
 
-        <!-- ۳. مدیریت سرمایه و ریسک -->
         <div class="sub-box">
           <h4 class="sub-title">۳. مدیریت سرمایه و ریسک</h4>
           <div class="grid-2" style="margin-bottom:10px;">
@@ -813,9 +795,8 @@
           </div>
         </div>
 
-        <!-- ۴. مدیریت انواع استاپ و قیمت/مقدار استاپ -->
         <div class="sub-box">
-          <h4 class="sub-title">۴. مدیریت انواع استاپ و قیمت / مقدار استاپ</h4>
+          <h4 class="sub-title">۴. مدیریت انواع استاپ و قیمت/مقدار استاپ</h4>
           <div id="fwStopTypesList" style="margin-bottom:10px;"></div>
           <div class="grid-3">
             <div class="field" style="margin-bottom:0;">
@@ -832,7 +813,6 @@
           </div>
         </div>
 
-        <!-- ۵. مدیریت ستون‌های تگ‌دار سفارشی و انتخابی -->
         <div class="sub-box">
           <h4 class="sub-title">۵. مدیریت ستون‌های تگ‌دار سفارشی و انتخابی</h4>
           <div class="grid-3">
@@ -851,7 +831,6 @@
           <div id="fwTagColumnsList" style="margin-top:10px;"></div>
         </div>
 
-        <!-- ۶. روانشناسی -->
         <div class="sub-box">
           <h4 class="sub-title">۶. روانشناسی</h4>
           <div class="field">
@@ -873,7 +852,6 @@
       </div>
     </section>
 
-    <!-- 5. Top Settings Section -->
     <section id="sec-settings" class="section-panel hidden">
       <div class="card">
         <h3 class="card-title">تنظیمات کلی پنل</h3>
@@ -901,7 +879,6 @@
   </div>
 </div>
 
-<!-- Modal: مدیریت حساب‌ها -->
 <div id="accountsModal" class="modal-backdrop">
   <div class="modal-card">
     <div class="modal-header">
@@ -957,7 +934,6 @@
   </div>
 </div>
 
-<!-- Modal: تایید پنل (فقط در پنل ادمین امکان تایید وجود دارد) -->
 <div id="verifyModal" class="modal-backdrop">
   <div class="modal-card">
     <div class="modal-header">
@@ -1017,40 +993,17 @@ function getIsoWeekKey(isoDateStr) {
   return dt.getUTCFullYear() + "-W" + String(weekNo).padStart(2, "0");
 }
 
-/* مشخصات استاندارد تبدیل اختلاف قیمت به پیپ و ارزش دلاری هر پیپ بر اساس نماد و حجم */
 function getSymbolSpec(symbol) {
   const s = String(symbol || "").toUpperCase();
-  if (s.includes("JPY")) {
-    return { pipSize: 0.01, pipValuePerLot: 90.0 };
-  }
-  if (s.includes("XAU") || s.includes("GOLD")) {
-    return { pipSize: 0.1, pipValuePerLot: 100.0 };
-  }
-  if (s.includes("XAG") || s.includes("SILVER")) {
-    return { pipSize: 0.01, pipValuePerLot: 500.0 };
-  }
+  if (s.includes("JPY")) return { pipSize: 0.01, pipValuePerLot: 90.0 };
+  if (s.includes("XAU") || s.includes("GOLD")) return { pipSize: 0.1, pipValuePerLot: 100.0 };
+  if (s.includes("XAG") || s.includes("SILVER")) return { pipSize: 0.01, pipValuePerLot: 500.0 };
   if (s.includes("NDX") || s.includes("NAS") || s.includes("US100") || s.includes("US30") || s.includes("DJ") || s.includes("SPX") || s.includes("US500") || s.includes("GER") || s.includes("DAX")) {
     return { pipSize: 1.0, pipValuePerLot: 10.0 };
   }
   return { pipSize: 0.0001, pipValuePerLot: 100.0 };
 }
 
-/*
- * محاسبه دقیق و خودکار پارامترهای هر معامله:
- * 1. اگر Buy باشد: اختلاف پیپ = (قیمت خروج - قیمت ورود) / اندازه پیپ
- *    اگر Sell باشد: اختلاف پیپ = (قیمت ورود - قیمت خروج) / اندازه پیپ
- * 2. مقدار دلاری سود/زیان = اختلاف پیپ × ارزش هر پیپ در یک لات × حجم معامله (Lot)
- * 3. میزان ریسک ($) و درصد ریسک (%):
- *    فاصله حد ضرر تا ورود (پیپ) = |قیمت ورود - قیمت حد ضرر| / اندازه پیپ
- *    مقدار ریسک ($) = فاصله حد ضرر (پیپ) × ارزش هر پیپ در یک لات × حجم (Lot)
- *    درصد ریسک (%) = (مقدار ریسک ($) / موجودی پایه حساب) × 100
- * 4. درصد سود/زیان (%) = (سود/زیان دلاری / موجودی پایه حساب) × 100
- * 5. نسبت R/R = درصد سود/زیان / درصد ریسک (یا سود/زیان دلاری / مقدار ریسک دلاری)
- * 6. نتیجه معامله:
- *    اگر |درصد سود/زیان| < 0.05% => «ریسک فری»
- *    اگر مثبت بود => «تارگت»
- *    اگر منفی بود => «حد ضرر»
- */
 function calculateTradeMetrics(t, baseBalance) {
   const spec = getSymbolSpec(t.symbol);
   const side = /^sell$/i.test(String(t.side || "")) ? "Sell" : "Buy";
@@ -1062,7 +1015,6 @@ function calculateTradeMetrics(t, baseBalance) {
   const rawPriceDiff = side === "Buy" ? (exit - entry) : (entry - exit);
   const pnlPips = spec.pipSize > 0 ? (rawPriceDiff / spec.pipSize) : 0;
 
-  // محاسبه سود/زیان دلاری بر اساس پیپ و حجم (در صورت وجود قیمت ورود و خروج)
   let pnlDollar = 0;
   if (entry > 0 && exit > 0 && lot > 0) {
     pnlDollar = pnlPips * spec.pipValuePerLot * lot;
@@ -1070,7 +1022,6 @@ function calculateTradeMetrics(t, baseBalance) {
     pnlDollar = parseFloat(t.pnl) || 0;
   }
 
-  // محاسبه درصد ریسک از روی فاصله حد ضرر تا نقطه ورود و حجم (بدون محاسبه ریسک دلاری)
   let riskPct = 0;
   let slPips = 0;
   if (!isNaN(sl) && sl > 0 && entry > 0 && lot > 0 && baseBalance > 0) {
@@ -1084,7 +1035,6 @@ function calculateTradeMetrics(t, baseBalance) {
   const pnlPct = baseBalance > 0 ? (pnlDollar / baseBalance) * 100 : 0;
   const rrRatio = riskPct > 1e-9 ? (pnlPct / riskPct) : 0;
 
-  // تعیین برچسب نتیجه: نزدیک به صفر (زیر 0.05 درصد) => ریسک فری، مثبت => تارگت، منفی => حد ضرر
   let outcomeLabel = "ریسک فری";
   let outcomeCode = "breakeven";
   if (Math.abs(pnlPct) < 0.05) {
@@ -1098,21 +1048,11 @@ function calculateTradeMetrics(t, baseBalance) {
     outcomeCode = "stoploss";
   }
 
-  return {
-    pnlPips,
-    pnlDollar,
-    slPips,
-    riskPct,
-    pnlPct,
-    rrRatio,
-    outcomeLabel,
-    outcomeCode
-  };
+  return { pnlPips, pnlDollar, slPips, riskPct, pnlPct, rrRatio, outcomeLabel, outcomeCode };
 }
 
 function createSampleMtTrades(accountId, accountKind) {
   const uidPrefix = "tr-sample-" + accountId + "-" + Date.now() + "-";
-  // [date, time, symbol, side, lot, entry, stopLoss, exit, setup, stopType, emoBefore, emoDuring, emoAfter]
   const raw = [
     ["2026-11-24", "15:12", "NDXUSD.x", "Buy", 0.20, 21120.5, 21095.5, 21175.5, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
     ["2026-11-24", "16:05", "NDXUSD.x", "Sell", 0.20, 21165.0, 21190.0, 21190.0, "CLBb", "ثابت", "با اعتمادبه‌نفس", "استرس و چک کردن مداوم", "پذیرش منطقی ضرر"],
@@ -1165,7 +1105,6 @@ function createSampleMtTrades(accountId, accountKind) {
   });
 }
 
-/* جداسازی کامل داده‌های هر پنل: فقط پنل ادمین با ۲۰ معامله نمونه ساخته می‌شود و پنل‌های جدید کاملاً خالی هستند */
 function defaultUserData(username, strategyName, includeSamples) {
   const defaultAccId = "acc-" + username + "-1";
   return {
@@ -1230,9 +1169,8 @@ function loadState() {
 
 let state = loadState();
 
-
 const SUPABASE_URL = "https://ddmcdqqisqzxoyyiibjw.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_TS8gTkHQWkvFsItkoCiGXQ_41-iXRO3";
+const SUPABASE_ANON_KEY = "Sb_publishable_TS8gTkHQWkvFsItkoCiGXQ_41-iXRO3";
 const SUPABASE_ROW_ID = "main_journal_v13";
 
 let _cloudSyncTimer = null;
@@ -1361,7 +1299,6 @@ function handleLogin() {
   showToast("وارد پنل شدید.");
 }
 
-/* ثبت‌نام پنل جدید: کاملاً خالی و مجزا، تایید فقط از طریق پنل ادمین */
 function handleRegister() {
   const u = document.getElementById("regUser").value.trim();
   const p = document.getElementById("regPass").value;
@@ -1422,7 +1359,6 @@ function curData() {
   if (!Array.isArray(d.trades)) d.trades = [];
   if (!Array.isArray(d.transactions)) d.transactions = [];
 
-  /* اطمینان از اینکه تمام معاملات و تراکنش‌های پنل دارای accountId معتبر هستند و نشت بین حساب‌ها رخ نمی‌دهد */
   const defaultAccId = d.accounts[0] ? d.accounts[0].id : "";
   if (defaultAccId) {
     d.trades.forEach(t => { if (!t.accountId) t.accountId = defaultAccId; });
@@ -1442,7 +1378,6 @@ function curAccount() {
   return null;
 }
 
-/* توابع کمکی برای گرفتن فقط معاملات و تراکنش‌های حساب فعال */
 function getActiveAccountTrades() {
   const d = curData();
   const acc = curAccount();
@@ -1483,7 +1418,6 @@ function switchSection(sec) {
   if (sec === "settings") renderSettings();
 }
 
-/* Verify Modal (تایید فقط در پنل ادمین) */
 function renderVerifyModal() {
   const body = document.getElementById("verifyModalBody");
   const uName = state.sessionUser;
@@ -1795,7 +1729,6 @@ function ensureSymbolOption(symbolStr) {
   }
 }
 
-/* تجزیه‌گر فایل استیتمنت MT4/MT5 HTML و CSV/TXT برای حساب فعال */
 function parseStatementLinesToTrades(rawText, fileName) {
   const d = curData();
   const acc = curAccount();
@@ -2151,7 +2084,6 @@ function getFilteredTrades() {
 
     if (fv.lotViolation) {
       const allowedRiskPct = parseFloat(d.settings.riskPercent) || 0.5;
-      // بررسی تخطی از حجم ورود بر اساس درصد ریسک مجاز هر معامله در بخش استراتژی
       const isLotViolated = metrics.riskPct > (allowedRiskPct + 1e-6);
       if (fv.lotViolation === "violated" && !isLotViolated) return false;
       if (fv.lotViolation === "ok" && isLotViolated) return false;
@@ -2493,7 +2425,6 @@ function generateAiAnalysis(trades, dailyRows, riskAmount, maxDailyLossAmount, d
   const stopStats = {};
   const symbolStats = {};
   const emoBeforeStats = {};
-  const emoDuringStats = {};
   let outOfTimeCount = 0;
   const sStart = d.settings.sessionStart || "00:00";
   const sEnd = d.settings.sessionEnd || "23:59";
@@ -2510,11 +2441,6 @@ function generateAiAnalysis(trades, dailyRows, riskAmount, maxDailyLossAmount, d
       if (!emoBeforeStats[t.emoBefore]) emoBeforeStats[t.emoBefore] = { pnl: 0, count: 0 };
       emoBeforeStats[t.emoBefore].pnl += m.pnlDollar;
       emoBeforeStats[t.emoBefore].count += 1;
-    }
-    if (t.emoDuring) {
-      if (!emoDuringStats[t.emoDuring]) emoDuringStats[t.emoDuring] = { pnl: 0, count: 0 };
-      emoDuringStats[t.emoDuring].pnl += m.pnlDollar;
-      emoDuringStats[t.emoDuring].count += 1;
     }
     if (t.time && (t.time < sStart || t.time > sEnd)) outOfTimeCount++;
   });
@@ -2606,7 +2532,6 @@ function renderAnalytics() {
   generateAiAnalysis(trades, rows, riskAmount, maxDailyLossAmount, ddMetrics, baseBalance);
 }
 
-/* Accounting (فقط برای حساب فعال) */
 function renderAccounting() {
   const d = curData();
   const acc = curAccount();
@@ -2694,7 +2619,6 @@ function saveTransaction() {
   showToast((type === "deposit" ? "واریز" : "برداشت") + " $" + amount + " در حساب «" + acc.name + "» ثبت شد.");
 }
 
-/* Accounts Modal Table */
 function renderAccountsManager() {
   const d = curData();
   const body = document.getElementById("accountsTableBody");
@@ -2741,7 +2665,6 @@ function renderAccountsManager() {
   });
 }
 
-/* ایجاد حساب جدید با داده‌های کاملاً خالی و مجزا */
 function saveAccount() {
   const d = curData();
   const id = document.getElementById("editingAccountId").value;
@@ -2775,7 +2698,6 @@ function resetAccountForm() {
   document.getElementById("accBalanceInput").value = "";
 }
 
-/* Strategy Sections */
 function renderFramework() {
   const d = curData();
   const fw = d.framework;
