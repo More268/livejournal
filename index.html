@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>پنل ژورنال معاملاتی شخصی v13</title>
+<title>سامانه ثبت ژورنال های معاملاتی پیشرفته</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root {
     --bg: #0f172a;
@@ -41,7 +42,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: Tahoma, "Vazirmatn", sans-serif;
+    font-family: "Segoe UI", Tahoma, "Vazirmatn", sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.6;
@@ -56,21 +57,35 @@
     padding: 7px 13px;
     border-radius: 8px;
     cursor: pointer;
-    font-weight: bold;
-    font-size: 13px;
-    transition: background 0.15s, border-color 0.15s;
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
   }
-  .btn:hover { border-color: var(--accent); opacity: 0.92; }
+  .btn:hover { border-color: var(--accent); opacity: 0.94; }
   .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
   .btn-primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
   body:not(.light-theme) .btn-primary { color: #020617; }
-  .btn-primary:hover { opacity: 0.9; }
   .btn-success { background: rgba(34, 197, 94, 0.16); color: #16a34a; border-color: rgba(34, 197, 94, 0.5); }
   body:not(.light-theme) .btn-success { color: #86efac; }
-  .btn-success:hover { background: rgba(34, 197, 94, 0.28); }
   .btn-danger { background: rgba(239, 68, 68, 0.16); color: #dc2626; border-color: rgba(239, 68, 68, 0.5); }
   body:not(.light-theme) .btn-danger { color: #fca5a5; }
-  .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+
+  .arrow-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    border-radius: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.2s;
+  }
+  .arrow-icon-btn:hover { border-color: var(--accent); background: var(--input-bg); }
+  .arrow-icon-btn svg { width: 16px; height: 16px; transition: transform 0.2s ease; }
 
   input, select, textarea {
     width: 100%;
@@ -78,11 +93,11 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 13px;
+    padding: 7px 10px;
+    font-size: 12.5px;
   }
-  textarea { min-height: 76px; resize: vertical; }
-  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  textarea { min-height: 74px; resize: vertical; }
+  label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
 
   #authScreen {
     min-height: 100vh;
@@ -94,7 +109,7 @@
   }
   .auth-box {
     width: 100%;
-    max-width: 420px;
+    max-width: 430px;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 14px;
@@ -103,7 +118,7 @@
   }
   .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
   .auth-tabs button { flex: 1; }
-  .field { margin-bottom: 11px; }
+  .field { margin-bottom: 10px; }
 
   #appScreen { display: none; min-height: 100vh; }
   .top-header {
@@ -119,10 +134,11 @@
   }
   .brand-area { display: flex; align-items: center; gap: 10px; }
   .brand-logo {
-    width: 36px; height: 36px; border-radius: 9px;
+    width: 34px; height: 34px; border-radius: 8px;
     background: var(--accent); color: #020617;
     display: flex; align-items: center; justify-content: center;
-    font-weight: bold; font-size: 15px; overflow: hidden;
+    font-weight: bold; font-size: 14px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
   }
   .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
   .header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -139,14 +155,17 @@
   }
   .accounts-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .acc-pill {
-    padding: 6px 13px;
+    padding: 5px 12px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--panel);
     color: var(--text);
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .acc-pill.active {
     background: var(--accent);
@@ -155,31 +174,129 @@
   }
   body:not(.light-theme) .acc-pill.active { color: #020617; }
 
-  .main-nav {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 8px 18px;
+  .workspace-shell {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    align-items: stretch;
+    min-height: calc(100vh - 108px);
   }
-  .nav-btn {
-    padding: 7px 13px;
+  .right-rail {
+    width: 255px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: width 0.2s ease, padding 0.2s ease, opacity 0.2s ease;
+  }
+  .right-rail.aside-hidden {
+    width: 0;
+    padding: 0;
+    border-left-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rail-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .rail-btn {
+    width: 100%;
+    text-align: right;
+    padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--text);
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 0.15s, border-color 0.15s;
   }
-  .nav-btn.active {
-    background: var(--accent-2);
+  .rail-btn-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rail-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--border);
+  }
+  .rail-btn.active {
+    background: var(--panel-2);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--accent);
+  }
+  .rail-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .rail-btn.active .rail-num {
+    background: var(--accent);
+    color: #020617;
+    border-color: var(--accent);
   }
 
-  .container { max-width: 1240px; margin: 16px auto; padding: 0 16px 40px; }
+  .rail-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-right: 14px;
+    margin-top: 2px;
+    border-right: 1.5px solid var(--border);
+    margin-right: 12px;
+  }
+  .rail-sub-btn {
+    width: 100%;
+    text-align: right;
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+  }
+  .rail-sub-btn:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  .rail-sub-btn.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+  }
+
+  .main-stage {
+    flex: 1;
+    min-width: 0;
+  }
+  .container { max-width: 1240px; margin: 14px auto; padding: 0 16px 40px; }
+
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -187,7 +304,7 @@
     padding: 15px;
     margin-bottom: 14px;
   }
-  .card-title { margin: 0 0 12px; font-size: 15px; color: var(--accent); }
+  .card-title { margin: 0 0 12px; font-size: 14.5px; color: var(--accent); font-weight: 700; }
   .sub-box {
     background: var(--input-bg);
     border: 1px solid var(--border);
@@ -195,10 +312,10 @@
     padding: 12px;
     margin-top: 10px;
   }
-  .sub-title { margin: 0 0 10px; font-size: 13.5px; color: var(--sub-accent); }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 11px; }
+  .sub-title { margin: 0 0 10px; font-size: 13px; color: var(--sub-accent); font-weight: 700; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 11px; }
 
   .stat-box {
     background: var(--input-bg);
@@ -207,7 +324,21 @@
     padding: 11px;
   }
   .stat-label { font-size: 11.5px; color: var(--muted); }
-  .stat-val { font-size: 18px; font-weight: bold; margin-top: 3px; }
+  .stat-val { font-size: 17px; font-weight: 700; margin-top: 3px; }
+
+  .acc-overview-card {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .acc-overview-card.is-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+  }
 
   .filter-toolbar {
     display: flex;
@@ -232,7 +363,7 @@
     padding: 8px 10px;
     min-width: 175px;
     flex: 1 1 175px;
-    max-width: 240px;
+    max-width: 245px;
   }
   .filter-pill-card.has-value {
     border-color: var(--accent);
@@ -247,8 +378,8 @@
     margin-bottom: 14px;
   }
   .live-balance-main {
-    font-size: 24px;
-    font-weight: bold;
+    font-size: 23px;
+    font-weight: 700;
     color: var(--accent);
   }
 
@@ -257,16 +388,14 @@
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 10px;
     padding: 13px;
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.85;
   }
   .ai-analysis-box ul {
     margin: 6px 0 0;
     padding-right: 18px;
   }
-  .ai-analysis-box li {
-    margin-bottom: 6px;
-  }
+  .ai-analysis-box li { margin-bottom: 6px; }
 
   .chart-wrap {
     background: var(--input-bg);
@@ -277,25 +406,19 @@
   }
   .chart-wrap canvas {
     width: 100%;
-    height: 240px;
+    height: 235px;
     display: block;
   }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: right; white-space: nowrap; }
-  th { background: var(--input-bg); color: var(--accent); font-weight: bold; }
+  th { background: var(--input-bg); color: var(--accent); font-weight: 700; }
   tfoot td, tfoot th {
     background: var(--panel-2);
     color: var(--accent);
-    font-weight: bold;
+    font-weight: 700;
     border-top: 2px solid var(--accent);
   }
-  .badge-target { background: rgba(34, 197, 94, 0.2); color: #16a34a; }
-  body:not(.light-theme) .badge-target { color: #86efac; }
-  .badge-sl { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
-  body:not(.light-theme) .badge-sl { color: #fca5a5; }
-  .badge-be { background: rgba(245, 158, 11, 0.2); color: #d97706; }
-  body:not(.light-theme) .badge-be { color: #fcd34d; }
   .table-wrap { overflow-x: auto; }
 
   .badge {
@@ -303,8 +426,14 @@
     padding: 2px 8px;
     border-radius: 6px;
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 700;
   }
+  .badge-target { background: rgba(34, 197, 94, 0.2); color: #16a34a; }
+  body:not(.light-theme) .badge-target { color: #86efac; }
+  .badge-sl { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
+  body:not(.light-theme) .badge-sl { color: #fca5a5; }
+  .badge-be { background: rgba(245, 158, 11, 0.2); color: #d97706; }
+  body:not(.light-theme) .badge-be { color: #fcd34d; }
   .badge-prop { background: rgba(56, 189, 248, 0.2); color: #0284c7; }
   body:not(.light-theme) .badge-prop { color: #7dd3fc; }
   .badge-real { background: rgba(34, 197, 94, 0.2); color: #16a34a; }
@@ -333,7 +462,7 @@
   .modal-backdrop.open { display: flex; }
   .modal-card {
     width: 100%;
-    max-width: 560px;
+    max-width: 640px;
     max-height: 88vh;
     overflow-y: auto;
     background: var(--panel);
@@ -350,7 +479,7 @@
     padding-bottom: 10px;
     margin-bottom: 14px;
   }
-  .modal-title { margin: 0; font-size: 16px; color: var(--accent); }
+  .modal-title { margin: 0; font-size: 15.5px; color: var(--accent); }
 
   .toast-bar {
     position: fixed;
@@ -361,7 +490,7 @@
     border: 1px solid var(--accent);
     border-radius: 10px;
     padding: 9px 14px;
-    font-size: 12.5px;
+    font-size: 12px;
     z-index: 1200;
     display: none;
     box-shadow: 0 10px 25px rgba(0,0,0,0.35);
@@ -378,8 +507,10 @@
 
 <div id="authScreen">
   <div class="auth-box">
-    <h2 style="margin-top:0; color:var(--accent); font-size:19px;">ورود به پنل ژورنال شخصی</h2>
-    <p style="font-size:12.5px; color:var(--muted); margin-top:0;">برای هر استراتژی می‌توانید پنل جداگانه بسازید. تایید پنل‌های جدید فقط توسط ادمین انجام می‌شود.</p>
+    <h2 style="margin-top:0; color:var(--accent); font-size:18px;">سامانه ثبت ژورنال های معاملاتی پیشرفته</h2>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">
+      سلام! اگر برای اولین بار وارد این سامانه می‌شوید، با نام کاربری و رمز خود وارد شوید یا از تب «ساخت پنل جدید» درخواست حساب کاربری بدهید تا پس از تایید مدیر سامانه فضای کاری شخصی شما فعال شود.
+    </p>
 
     <div class="auth-tabs">
       <button type="button" class="btn btn-primary" id="tabLoginBtn">ورود</button>
@@ -389,13 +520,33 @@
     <div id="loginForm">
       <div class="field">
         <label>نام کاربری</label>
-        <input type="text" id="loginUser" value="admin">
+        <input type="text" id="loginUser" placeholder="نام کاربری خود را وارد کنید">
       </div>
       <div class="field">
         <label>رمز عبور</label>
-        <input type="password" id="loginPass" value="123">
+        <input type="password" id="loginPass" placeholder="رمز عبور خود را وارد کنید">
       </div>
       <button type="button" class="btn btn-primary" style="width:100%;" id="doLoginBtn">ورود به پنل</button>
+
+      <div style="text-align:center; margin-top:6px;">
+        <button type="button" class="btn btn-sm" id="btnToggleForgotPass" style="font-size:10.5px; padding:2px 8px;">فراموشی رمز عبور</button>
+      </div>
+
+      <div id="forgotPassBox" class="sub-box hidden" style="margin-top:8px;">
+        <div class="field">
+          <label>نام کاربری</label>
+          <input type="text" id="fpUsername" placeholder="نام کاربری حساب">
+        </div>
+        <div class="field">
+          <label>کد تایید صادرشده توسط ادمین</label>
+          <input type="text" id="fpCode" placeholder="کد تایید ۶ رقمی از ادمین">
+        </div>
+        <div class="field">
+          <label>رمز عبور جدید</label>
+          <input type="password" id="fpNewPass" placeholder="رمز عبور جدید">
+        </div>
+        <button type="button" class="btn btn-sm btn-success" style="width:100%;" id="btnConfirmResetPass">ثبت رمز عبور جدید</button>
+      </div>
     </div>
 
     <div id="registerForm" class="hidden">
@@ -411,8 +562,8 @@
         <label>نام استراتژی</label>
         <input type="text" id="regStrategy" placeholder="مثلاً کاماریلا نزدک">
       </div>
-      <div class="stat-box" style="margin-bottom:12px; font-size:12px; color:var(--muted);">
-        پس از ثبت درخواست، وضعیت پنل شما «در انتظار تایید» خواهد بود و تنها با ورود به پنل ادمین (admin) و تایید در بخش «تایید پنل» فعال می‌شود. پنل جدید با اطلاعات کاملاً خالی و مجزا ساخته می‌شود.
+      <div class="stat-box" style="margin-bottom:12px; font-size:11.5px; color:var(--muted);">
+        پس از ثبت درخواست، پنل در وضعیت «در انتظار تایید» قرار می‌گیرد و پس از تایید مدیر سامانه با فضای کاری مجزا قابل استفاده خواهد بود.
       </div>
       <button type="button" class="btn btn-success" style="width:100%;" id="doRegisterBtn">ثبت درخواست ساخت پنل جدید</button>
     </div>
@@ -426,7 +577,7 @@
     <div class="brand-area">
       <div class="brand-logo" id="brandLogoBox">J</div>
       <div>
-        <div id="panelTitleDisplay" style="font-weight:bold; font-size:16px;">پنل ژورنال معاملاتی</div>
+        <div id="panelTitleDisplay" style="font-weight:700; font-size:15.5px;">سامانه ثبت ژورنال های معاملاتی پیشرفته</div>
         <div style="font-size:11.5px; color:#cbd5e1;">
           کاربر: <span id="currentUserDisplay"></span> | استراتژی: <span id="currentStrategyDisplay"></span>
         </div>
@@ -441,495 +592,739 @@
 
   <div class="accounts-bar" id="accountsBar">
     <div class="accounts-pills">
-      <strong style="font-size:12.5px;">حساب‌ها:</strong>
+      <button type="button" class="arrow-icon-btn" id="btnToggleSidebarBar" title="باز یا بسته کردن منو">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+      <strong style="font-size:12px;">حساب‌ها:</strong>
       <div id="accountsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
     </div>
-    <button type="button" class="btn btn-sm btn-success" id="btnQuickAddAccount">+ افزودن حساب</button>
+    <button type="button" class="btn btn-sm btn-success" id="btnQuickAddAccount">+ مدیریت / افزودن حساب</button>
   </div>
 
-  <nav class="main-nav" id="mainNavBar">
-    <button type="button" class="nav-btn active" data-sec="journal">ثبت معاملات و استیتمنت</button>
-    <button type="button" class="nav-btn" data-sec="analytics">آنالیز و بررسی حساب معاملاتی</button>
-    <button type="button" class="nav-btn" data-sec="accounting">حسابداری (واریز / برداشت)</button>
-    <button type="button" class="nav-btn" data-sec="framework">بخش های استراتژی معاملاتی</button>
-  </nav>
-
-  <div class="container">
-    <section id="sec-journal" class="section-panel">
-      <div class="card">
-        <div class="filter-toolbar">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="color:var(--accent); font-size:14px;">فیلترهای معاملات استیتمنت</strong>
-            <span id="filterSummaryBadge" class="badge badge-prop">نمایش همه معاملات</span>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <select id="addFilterSelect" style="width:auto; min-width:185px;">
-              <option value="dateRange">بازه زمانی (از تاریخ - تا تاریخ)</option>
-              <option value="week">فیلتر هفتگی (همه هفته‌ها / هفته جاری)</option>
-              <option value="year">فیلتر سال</option>
-              <option value="month">فیلتر ماه</option>
-              <option value="symbol">فیلتر نماد معاملاتی</option>
-              <option value="accountType">فیلتر نوع حساب (پراپ/ریل)</option>
-              <option value="setup">فیلتر ستاپ</option>
-              <option value="stopType">فیلتر نوع استاپ</option>
-              <option value="outcome">فیلتر نتیجه (تارگت / حد ضرر / ریسک‌فری)</option>
-              <option value="emotion">فیلتر احساسات (قبل / حین / بعد)</option>
-              <option value="violation">فیلتر تخطی حد ضرر روزانه</option>
-              <option value="lotViolation">فیلتر تخطی از حجم ورود (بر اساس ریسک مجاز استراتژی)</option>
-            </select>
-            <button type="button" class="btn btn-sm btn-success" id="btnAddFilter">+ افزودن فیلتر</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btnApplyFilters">اعمال فیلترها</button>
-            <button type="button" class="btn btn-sm btn-danger" id="btnClearAllFilters">پاک کردن همه</button>
-          </div>
-        </div>
-        <div id="activeFiltersContainer" class="filter-pills-row"></div>
+  <div class="workspace-shell">
+    <aside id="rightSidebar" class="right-rail">
+      <div class="rail-top-row">
+        <span>مسیرهای پنل</span>
+        <button type="button" class="arrow-icon-btn" id="btnMoveSidebarAside" title="بستن منو" style="width:24px; height:24px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">ثبت معامله / ورود اطلاعات استیتمنت</h3>
-        <div class="grid-4">
-          <div class="field">
-            <label>تاریخ (استیتمنت MT)</label>
-            <input type="text" id="trDate" placeholder="2026.12.05">
-            <input type="hidden" id="trIsoDate">
-          </div>
-          <div class="field">
-            <label>ساعت (HH:MM)</label>
-            <input type="time" id="trTime" value="14:45">
-          </div>
-          <div class="field">
-            <label>نماد معاملاتی (تگ‌دار از استراتژی)</label>
-            <select id="trSymbol"></select>
-          </div>
-          <div class="field">
-            <label>نوع معامله</label>
-            <select id="trSide">
-              <option value="Buy">Buy (خرید)</option>
-              <option value="Sell">Sell (فروش)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>حجم (Lot)</label>
-            <input type="number" step="0.01" id="trLot" placeholder="0.10">
-          </div>
-          <div class="field">
-            <label>قیمت ورود (Entry)</label>
-            <input type="number" step="any" id="trEntry" placeholder="0">
-          </div>
-          <div class="field">
-            <label>قیمت حد ضرر (Stop Loss)</label>
-            <input type="number" step="any" id="trStopLoss" placeholder="قیمت حد ضرر">
-          </div>
-          <div class="field">
-            <label>قیمت خروج (Exit)</label>
-            <input type="number" step="any" id="trExit" placeholder="0">
-          </div>
-          <div class="field">
-            <label>ستاپ معاملاتی</label>
-            <select id="trSetup"></select>
-          </div>
-          <div class="field">
-            <label>نوع استاپ</label>
-            <select id="trStopType"></select>
-          </div>
-          <div class="field">
-            <label>احساس قبل از ترید</label>
-            <select id="trEmoBefore">
-              <option value="آرام و متمرکز">آرام و متمرکز</option>
-              <option value="با اعتمادبه‌نفس">با اعتمادبه‌نفس</option>
-              <option value="مضطرب / استرس">مضطرب / استرس</option>
-              <option value="عجول / FOMO">عجول / FOMO</option>
-              <option value="انتقام‌جویانه">انتقام‌جویانه</option>
-              <option value="خسته / بی‌حوصله">خسته / بی‌حوصله</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>احساس حین ترید</label>
-            <select id="trEmoDuring">
-              <option value="آرام و پایبند به پلن">آرام و پایبند به پلن</option>
-              <option value="استرس و چک کردن مداوم">استرس و چک کردن مداوم</option>
-              <option value="ترس از برگشت سود">ترس از برگشت سود</option>
-              <option value="طمع / جابه‌جایی تارگت">طمع / جابه‌جایی تارگت</option>
-              <option value="تردید در نگه داشتن">تردید در نگه داشتن</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>احساس بعد از ترید</label>
-            <select id="trEmoAfter">
-              <option value="رضایت از اجرای پلن">رضایت از اجرای پلن</option>
-              <option value="خوشحال / پرانرژی">خوشحال / پرانرژی</option>
-              <option value="پذیرش منطقی ضرر">پذیرش منطقی ضرر</option>
-              <option value="پشیمانی از خروج زودهنگام">پشیمانی از خروج زودهنگام</option>
-              <option value="عصبانیت / کلافگی">عصبانیت / کلافگی</option>
-            </select>
-          </div>
-        </div>
-        <div id="liveTradeCalcPreview" class="stat-box" style="margin-top:8px; font-size:12px; color:var(--sub-accent);">
-          محاسبه خودکار: با وارد کردن قیمت ورود، خروج، حد ضرر و حجم، مقدار سود/زیان بر اساس پیپ، سود/زیان دلاری ($)، درصد ریسک و وضعیت نتیجه (تارگت / حد ضرر / ریسک‌فری) به‌صورت خودکار محاسبه می‌شود.
-        </div>
+      <button type="button" class="rail-btn" data-sec="accounts">
+        <span class="rail-btn-main"><span class="rail-num">۱</span><span>حساب‌ها</span></span>
+      </button>
 
-        <div class="sub-box" style="margin-top:10px;">
-          <h4 class="sub-title">ورود و آپلود فایل استیتمنت (MT4 / MT5 HTML / CSV / TXT)</h4>
-          <div class="grid-2" style="align-items:end; margin-bottom:10px;">
-            <div class="field" style="margin-bottom:0;">
-              <label>آپلود فایل استیتمنت از سیستم (.html, .htm, .csv, .txt)</label>
-              <input type="file" id="statementFileUpload" accept=".csv,.txt,.html,.htm">
+      <button type="button" class="rail-btn active" data-sec="journal">
+        <span class="rail-btn-main"><span class="rail-num">۲</span><span>استیتمنت</span></span>
+      </button>
+
+      <button type="button" class="rail-btn" data-sec="analytics">
+        <span class="rail-btn-main"><span class="rail-num">۳</span><span>آنالیز</span></span>
+      </button>
+
+      <button type="button" class="rail-btn" data-sec="accounting">
+        <span class="rail-btn-main"><span class="rail-num">۴</span><span>حسابداری</span></span>
+      </button>
+
+      <div>
+        <button type="button" class="rail-btn" id="btnStrategyDropdownToggle">
+          <span class="rail-btn-main"><span class="rail-num">۵</span><span>توضیحات استراتژی</span></span>
+          <span id="strategyChevron" style="font-size:11px; color:var(--muted);">▾</span>
+        </button>
+        <div id="strategySubmenu" class="rail-submenu hidden">
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-tech">۱. تکنیکال و ستاپ‌ها</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-decision">۲. قوانین نواحی تصمیم، جهت و مومنتوم</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-symbols">۳. نمادها و تایم معاملاتی</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-risk">۴. مدیریت سرمایه و ریسک</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-prop">۵. قوانین Prop Firm</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-stops">۶. مدیریت انواع استاپ</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-tags">۷. ستون‌های تگ‌دار سفارشی</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-psych">۸. روانشناسی</button>
+          <button type="button" class="rail-sub-btn" data-fw-sub="fw-checklist">۹. چک‌لیست استراتژی</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-stage">
+      <div class="container">
+
+        <!-- SECTION 1: ACCOUNTS -->
+        <section id="sec-accounts" class="section-panel hidden">
+          <div class="card">
+            <h3 class="card-title">وضعیت لحظه‌ای، چالش پراپ و روزهای غیرفعال همه حساب‌ها</h3>
+            <div class="grid-3" id="accountsOverviewCards"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">افزودن یا ویرایش حساب (پراپ / ریل)</h3>
+            <input type="hidden" id="editingAccountId">
+            <div class="grid-3">
+              <div class="field">
+                <label>نام حساب</label>
+                <input type="text" id="accNameInput" placeholder="مثلاً پراپ ۱ یا ریل ۱">
+              </div>
+              <div class="field">
+                <label>نوع حساب</label>
+                <select id="accKindInput">
+                  <option value="prop">پراپ (Prop)</option>
+                  <option value="real">ریل (Real)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>نام بروکر یا پراپ</label>
+                <input type="text" id="accBrokerInput" placeholder="مثلاً TopTier یا آمارکتس">
+              </div>
+              <div class="field">
+                <label>شماره حساب</label>
+                <input type="text" id="accNumberInput" placeholder="شماره حساب">
+              </div>
+              <div class="field">
+                <label>موجودی اولیه / سایز حساب ($)</label>
+                <input type="number" step="any" id="accBalanceInput" placeholder="1000">
+              </div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-success" id="btnUploadStatementFile">آپلود و ثبت خودکار معاملات فایل</button>
-              <span id="uploadStatementStatus" class="msg-note" style="margin-top:0;"></span>
+
+            <div id="propChallengeFieldsBox" class="sub-box" style="margin-bottom:12px;">
+              <h4 class="sub-title">تنظیمات مراحل چالش پراپ و درصد تارگت هر مرحله</h4>
+              <div class="grid-4">
+                <div class="field" style="margin-bottom:0;">
+                  <label>تعداد مراحل چالش پراپ</label>
+                  <select id="accPropPhasesInput">
+                    <option value="1">تک مرحله‌ای (1-Step)</option>
+                    <option value="2" selected>دو مرحله‌ای (2-Step)</option>
+                    <option value="3">سه مرحله‌ای (3-Step)</option>
+                  </select>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label>تارگت مرحله اول (%)</label>
+                  <input type="number" step="0.1" id="accPhase1TargetInput" value="8" placeholder="مثلاً 8">
+                </div>
+                <div class="field" id="phase2TargetField" style="margin-bottom:0;">
+                  <label>تارگت مرحله دوم (%)</label>
+                  <input type="number" step="0.1" id="accPhase2TargetInput" value="5" placeholder="مثلاً 5">
+                </div>
+                <div class="field id="phase3TargetField" style="margin-bottom:0;">
+                  <label>تارگت مرحله سوم (%)</label>
+                  <input type="number" step="0.1" id="accPhase3TargetInput" value="4" placeholder="مثلاً 4">
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label>وضعیت فعلی حساب پراپ</label>
+                  <select id="accPropStageInput">
+                    <option value="phase1">در حال انجام مرحله اول</option>
+                    <option value="phase2">در حال انجام مرحله دوم</option>
+                    <option value="phase3">در حال انجام مرحله سوم</option>
+                    <option value="funded">حساب واقعی پاس شده (Funded)</option>
+                    <option value="failed">حساب مردود شده (Failed)</option>
+                  </select>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="field" style="margin-bottom:0;">
-            <label>کپی/پیست متن استیتمنت (مقادیر جداشده با کاما یا تب)</label>
-            <textarea id="statementPasteBox" placeholder="مثال: 2026-12-05, 15:10, NDXUSD.x, Buy, 0.20, 21400, 21420, 15"></textarea>
-            <button type="button" class="btn btn-sm" style="margin-top:6px;" id="btnParseStatement">استخراج اطلاعات از متن استیتمنت</button>
-          </div>
-        </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+              <button type="button" class="btn btn-primary" id="btnSaveAccount">ذخیره حساب</button>
+              <button type="button" class="btn" id="btnResetAccount">فرم جدید</button>
+            </div>
 
-        <div id="customTagInputsArea" class="grid-3" style="margin-top:10px;"></div>
-
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="btnSaveTrade">ثبت معامله در جدول</button>
-            <button type="button" class="btn" id="btnClearTradeForm">پاک کردن فرم</button>
-          </div>
-          <button type="button" class="btn btn-sm" id="btnLoadSampleTrades">بارگذاری ۲۰ معامله نمونه در این حساب</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">جدول معاملات ثبت‌شده (<span id="activeAccTableBadge">-</span>)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr id="tradesTableHead"></tr>
-            </thead>
-            <tbody id="tradesTableBody"></tbody>
-            <tfoot id="tradesTableFoot"></tfoot>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="sec-analytics" class="section-panel hidden">
-      <div class="card">
-        <h3 class="card-title">آنالیز و بررسی حساب معاملاتی (<span id="activeAccAnalyticsBadge">-</span>)</h3>
-        <div class="grid-4" id="analyticsKpis"></div>
-
-        <div class="sub-box" style="margin-top:12px;">
-          <h4 class="sub-title" style="margin-bottom:8px;">وضعیت Drawdown (افت سرمایه روزانه و کل معاملات)</h4>
-          <div class="grid-2" id="analyticsDrawdownBoxes"></div>
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom:14px;">
-        <div class="card" style="margin-bottom:0;">
-          <h3 class="card-title">نمودار رشد سرمایه / سود و زیان تجمعی ($)</h3>
-          <div class="chart-wrap">
-            <canvas id="equityCurveCanvas"></canvas>
-          </div>
-        </div>
-        <div class="card" style="margin-bottom:0;">
-          <h3 class="card-title">نمودار عملکرد بر اساس ستاپ ($)</h3>
-          <div class="chart-wrap">
-            <canvas id="setupPerformanceCanvas"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-          <h3 class="card-title" style="margin:0;">آنالیز AI عملکرد و مدیریت ریسک</h3>
-          <button type="button" class="btn btn-sm btn-primary" id="btnRefreshAiAnalysis">به‌روزرسانی تحلیل AI</button>
-        </div>
-        <div id="aiAnalysisOutput" class="ai-analysis-box"></div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">گزارش روزانه و تخطی از حد ضرر روزانه</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>تاریخ</th>
-                <th>تعداد ترید</th>
-                <th>برآیند روز ($)</th>
-                <th>حد ضرر مجاز روز ($)</th>
-                <th>وضعیت قانون</th>
-                <th>میزان تخطی ($)</th>
-              </tr>
-            </thead>
-            <tbody id="dailyRuleBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="sec-accounting" class="section-panel hidden">
-      <div class="live-balance-card">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-          <div>
-            <div style="font-size:13px; color:var(--muted);">موجودی لحظه‌ای حساب فعال (<span id="liveBalAccName">-</span>)</div>
-            <div id="liveBalanceValue" class="live-balance-main">$0.00</div>
-          </div>
-          <div style="font-size:11.5px; color:var(--muted);">
-            فرمول: موجودی اولیه + خالص واریز/برداشت + سود/زیان معاملات همین حساب
-          </div>
-        </div>
-        <div class="grid-4" id="accountingBreakdownBoxes"></div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">ثبت واریز و برداشت</h3>
-        <div id="accountingAccountNotice" class="msg-note" style="margin-bottom:10px;"></div>
-        <div class="grid-4">
-          <div class="field">
-            <label>تاریخ</label>
-            <input type="date" id="accDate">
-          </div>
-          <div class="field">
-            <label>نوع تراکنش</label>
-            <select id="accType">
-              <option value="deposit">واریز (Deposit)</option>
-              <option value="withdraw">برداشت (Withdraw)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>مبلغ ($)</label>
-            <input type="number" step="any" min="0" id="accAmount" placeholder="مثلاً 250">
-          </div>
-          <div class="field">
-            <label>توضیحات</label>
-            <input type="text" id="accNote" placeholder="توضیحات تراکنش">
-          </div>
-        </div>
-        <button type="button" class="btn btn-success" id="btnSaveTx">ثبت تراکنش</button>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">دفتر تراکنش‌های مالی حساب فعال</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>تاریخ</th>
-                <th>نوع</th>
-                <th>مبلغ ($)</th>
-                <th>توضیحات</th>
-                <th>حذف</th>
-              </tr>
-            </thead>
-            <tbody id="transactionsBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="sec-framework" class="section-panel hidden">
-      <div class="card">
-        <h3 class="card-title">بخش های استراتژی معاملاتی</h3>
-
-        <div class="sub-box">
-          <h4 class="sub-title">۱. تکنیکال و مدیریت ستاپ‌ها</h4>
-          <div class="field">
-            <label>قواعد و تعاریف تکنیکال</label>
-            <textarea id="fwTechnical" placeholder="تعاریف تکنیکال استراتژی..."></textarea>
-          </div>
-          <div style="margin-bottom:8px;">
-            <label>ستاپ‌های فعال (افزودن / حذف)</label>
-            <div id="fwSetupsChips" style="margin-bottom:8px;"></div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="fwNewSetupInput" placeholder="نام ستاپ جدید مثلاً CLBr" style="flex:1; min-width:180px;">
-              <button type="button" class="btn btn-sm btn-success" id="fwAddSetupBtn">+ افزودن ستاپ</button>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>نام حساب</th>
+                    <th>نوع</th>
+                    <th>موجودی لحظه‌ای ($)</th>
+                    <th>درصد سود/زیان</th>
+                    <th>مدت غیرفعال بودن</th>
+                    <th>وضعیت چالش پراپ</th>
+                    <th>عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsTableBody"></tbody>
+              </table>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="sub-box">
-          <h4 class="sub-title">۲. نمادهای معاملاتی و تایم معاملاتی مجاز</h4>
-          <div class="grid-2">
-            <div>
-              <label>نمادهای معاملاتی مجاز (نمایش در ستون تگ‌دار استیتمنت)</label>
-              <div id="fwSymbolsChips" style="margin-bottom:8px;"></div>
+        <!-- SECTION 2: STATEMENT / JOURNAL -->
+        <section id="sec-journal" class="section-panel">
+          <div class="card">
+            <div class="filter-toolbar">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="color:var(--accent); font-size:13.5px;">فیلترهای معاملات استیتمنت</strong>
+                <span id="filterSummaryBadge" class="badge badge-prop">نمایش همه معاملات</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <select id="addFilterSelect" style="width:auto; min-width:190px;">
+                  <option value="dateRange">بازه زمانی (از تاریخ - تا تاریخ)</option>
+                  <option value="week">فیلتر هفتگی</option>
+                  <option value="year">فیلتر سال</option>
+                  <option value="month">فیلتر ماه</option>
+                  <option value="symbol">فیلتر نماد معاملاتی</option>
+                  <option value="accountType">فیلتر نوع حساب (پراپ/ریل)</option>
+                  <option value="setup">فیلتر ستاپ</option>
+                  <option value="stopType">فیلتر نوع استاپ</option>
+                  <option value="decisionLevel">فیلتر ناحیه تصمیم</option>
+                  <option value="biasMomentum">فیلتر جهت مارکت و مومنتوم</option>
+                  <option value="outcome">فیلتر نتیجه (تارگت / حد ضرر / ریسک‌فری)</option>
+                  <option value="emotion">فیلتر احساسات (قبل / حین / بعد)</option>
+                  <option value="violation">فیلتر تخطی حد ضرر روزانه</option>
+                  <option value="lotViolation">فیلتر تخطی از حجم ورود</option>
+                  <option value="customTag">فیلتر ستون‌های تگ‌دار</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-success" id="btnAddFilter">+ افزودن فیلتر</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnApplyFilters">اعمال فیلترها</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btnClearAllFilters">پاک کردن همه</button>
+              </div>
+            </div>
+            <div id="activeFiltersContainer" class="filter-pills-row"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">ثبت معامله / ورود اطلاعات استیتمنت</h3>
+            <div class="grid-4">
+              <div class="field">
+                <label>تاریخ (استیتمنت MT)</label>
+                <input type="text" id="trDate" placeholder="2026.12.10">
+                <input type="hidden" id="trIsoDate">
+              </div>
+              <div class="field">
+                <label>ساعت (HH:MM)</label>
+                <input type="time" id="trTime" value="14:45">
+              </div>
+              <div class="field">
+                <label>نماد معاملاتی</label>
+                <select id="trSymbol"></select>
+              </div>
+              <div class="field">
+                <label>نوع معامله</label>
+                <select id="trSide">
+                  <option value="Buy">Buy (خرید)</option>
+                  <option value="Sell">Sell (فروش)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>حجم (Lot)</label>
+                <input type="number" step="0.01" id="trLot" placeholder="0.10">
+              </div>
+              <div class="field">
+                <label>قیمت ورود (Entry)</label>
+                <input type="number" step="any" id="trEntry" placeholder="0">
+              </div>
+              <div class="field">
+                <label>حد ضرر (Stop Loss)</label>
+                <input type="number" step="any" id="trStopLoss" placeholder="قیمت حد ضرر">
+              </div>
+              <div class="field">
+                <label>حد سود (Take Profit / TP)</label>
+                <input type="number" step="any" id="trTakeProfit" placeholder="قیمت تارگت TP">
+              </div>
+              <div class="field">
+                <label>قیمت خروج (Exit)</label>
+                <input type="number" step="any" id="trExit" placeholder="0">
+              </div>
+              <div class="field">
+                <label>ناحیه تصمیم</label>
+                <select id="trDecisionLevel"></select>
+              </div>
+              <div class="field">
+                <label>جهت مارکت قبل از ورود (Market Bias)</label>
+                <select id="trMarketBias">
+                  <option value="Bullish">Bullish (صعودی)</option>
+                  <option value="Bearish">Bearish (نزولی)</option>
+                  <option value="Range">Range (رنج / خنثی)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>مومنتوم قبل از ورود (Momentum)</label>
+                <select id="trMomentum">
+                  <option value="Strong">Strong (قوی / پرشتاب)</option>
+                  <option value="Moderate">Moderate (متوسط)</option>
+                  <option value="Weak / Divergence">Weak / Divergence (ضعیف / واگرا)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>ستاپ معاملاتی</label>
+                <select id="trSetup"></select>
+              </div>
+              <div class="field">
+                <label>نوع استاپ</label>
+                <select id="trStopType"></select>
+              </div>
+              <div class="field">
+                <label>احساس قبل از ترید</label>
+                <select id="trEmoBefore">
+                  <option value="آرام و متمرکز">آرام و متمرکز</option>
+                  <option value="با اعتمادبه‌نفس">با اعتمادبه‌نفس</option>
+                  <option value="مضطرب / استرس">مضطرب / استرس</option>
+                  <option value="عجول / FOMO">عجول / FOMO</option>
+                  <option value="انتقام‌جویانه">انتقام‌جویانه</option>
+                  <option value="خسته / بی‌حوصله">خسته / بی‌حوصله</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>احساس حین ترید</label>
+                <select id="trEmoDuring">
+                  <option value="آرام و پایبند به پلن">آرام و پایبند به پلن</option>
+                  <option value="استرس و چک کردن مداوم">استرس و چک کردن مداوم</option>
+                  <option value="ترس از برگشت سود">ترس از برگشت سود</option>
+                  <option value="طمع / جابه‌جایی تارگت">طمع / جابه‌جایی تارگت</option>
+                  <option value="تردید در نگه داشتن">تردید در نگه داشتن</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>احساس بعد از ترید</label>
+                <select id="trEmoAfter">
+                  <option value="رضایت از اجرای پلن">رضایت از اجرای پلن</option>
+                  <option value="خوشحال / پرانرژی">خوشحال / پرانرژی</option>
+                  <option value="پذیرش منطقی ضرر">پذیرش منطقی ضرر</option>
+                  <option value="پشیمانی از خروج زودهنگام">پشیمانی از خروج زودهنگام</option>
+                  <option value="عصبانیت / کلافگی">عصبانیت / کلافگی</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="liveTradeCalcPreview" class="stat-box" style="margin-top:8px; font-size:12px; color:var(--sub-accent);">
+              محاسبه خودکار: با وارد کردن قیمت ورود، خروج، حد ضرر، TP و حجم، سود/زیان (پیپ و دلار)، درصد ریسک و نسبت R:R به‌صورت خودکار محاسبه می‌شود.
+            </div>
+
+            <div class="sub-box" style="margin-top:10px;">
+              <h4 class="sub-title">ورود و پیش‌نمایش قابل ویرایش فایل استیتمنت (Excel .xlsx/.xls / HTML / CSV / TXT)</h4>
+              <div class="grid-2" style="align-items:end; margin-bottom:10px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label>انتخاب فایل استیتمنت (.xlsx, .xls, .csv, .txt, .html, .htm)</label>
+                  <input type="file" id="statementFileUpload" accept=".xlsx,.xls,.csv,.txt,.html,.htm">
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" class="btn btn-primary" id="btnPreviewStatementFile">بارگذاری و ویرایش در جدول پیش‌نمایش</button>
+                  <span id="uploadStatementStatus" class="msg-note" style="margin-top:0;"></span>
+                </div>
+              </div>
+
+              <div id="excelDraftEditorBox" class="hidden" style="margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                  <strong style="font-size:12.5px; color:var(--accent);">جدول پیش‌نمایش فایل استیتمنت (امکان ویرایش سلول‌ها قبل از ثبت نهایی)</strong>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-sm btn-success" id="btnCommitDraftTrades">ثبت نهایی ردیف‌ها در جدول معاملات</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btnCancelDraftTrades">لغو پیش‌نمایش</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>تاریخ</th>
+                        <th>ساعت</th>
+                        <th>نماد</th>
+                        <th>نوع</th>
+                        <th>حجم</th>
+                        <th>ورود</th>
+                        <th>SL</th>
+                        <th>TP</th>
+                        <th>خروج</th>
+                        <th>ناحیه تصمیم</th>
+                        <th>جهت</th>
+                        <th>مومنتوم</th>
+                        <th>حذف</th>
+                      </tr>
+                    </thead>
+                    <tbody id="draftTradesBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <label>کپی/پیست متن یا ردیف‌های استیتمنت (جداشده با کاما یا تب)</label>
+                <textarea id="statementPasteBox" placeholder="مثال: 2026-12-10, 15:10, NDXUSD.x, Buy, 0.20, 21400, 21380, 21440, 21435"></textarea>
+                <button type="button" class="btn btn-sm" style="margin-top:6px;" id="btnParseStatement">استخراج اطلاعات از متن استیتمنت</button>
+              </div>
+            </div>
+
+            <div id="customTagInputsArea" class="grid-3" style="margin-top:10px;"></div>
+
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input type="text" id="fwNewSymbolInput" placeholder="مثلاً NDXUSD.x یا XAUUSD" style="flex:1; min-width:150px;">
-                <button type="button" class="btn btn-sm btn-success" id="fwAddSymbolBtn">+ افزودن نماد</button>
+                <button type="button" class="btn btn-primary" id="btnSaveTrade">ثبت معامله در جدول</button>
+                <button type="button" class="btn" id="btnClearTradeForm">پاک کردن فرم</button>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnLoadSampleTrades">بارگذاری معاملات نمونه در این حساب</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">جدول معاملات ثبت‌شده (<span id="activeAccTableBadge">-</span>)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr id="tradesTableHead"></tr>
+                </thead>
+                <tbody id="tradesTableBody"></tbody>
+                <tfoot id="tradesTableFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: ANALYTICS -->
+        <section id="sec-analytics" class="section-panel hidden">
+          <div class="card">
+            <h3 class="card-title">آنالیز و بررسی حساب معاملاتی (<span id="activeAccAnalyticsBadge">-</span>)</h3>
+            <div class="grid-4" id="analyticsKpis"></div>
+
+            <div class="sub-box" style="margin-top:12px;">
+              <h4 class="sub-title" style="margin-bottom:8px;">وضعیت Drawdown واقعی (روزانه و کل معاملات)</h4>
+              <div class="grid-2" id="analyticsDrawdownBoxes"></div>
+            </div>
+
+            <div class="sub-box" style="margin-top:12px;">
+              <h4 class="sub-title" style="margin-bottom:8px;">مقایسه قوانین Prop Firm با عملکرد واقعی حساب</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>شاخص / قانون پراپ</th>
+                      <th>قانون تعریف‌شده پراپ</th>
+                      <th>مقدار واقعی حساب</th>
+                      <th>وضعیت انطباق</th>
+                    </tr>
+                  </thead>
+                  <tbody id="propComparisonBody"></tbody>
+                </table>
               </div>
             </div>
-            <div>
-              <label>تایم معاملاتی مجاز استراتژی (شروع و پایان)</label>
-              <div class="grid-2">
-                <div class="field" style="margin-bottom:0;">
-                  <label>ساعت شروع مجاز</label>
-                  <input type="time" id="fwSessionStart">
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card" style="margin-bottom:0;">
+              <h3 class="card-title">نمودار رشد سرمایه / سود و زیان تجمعی ($)</h3>
+              <div class="chart-wrap">
+                <canvas id="equityCurveCanvas"></canvas>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+              <h3 class="card-title">نمودار عملکرد بر اساس ستاپ ($)</h3>
+              <div class="chart-wrap">
+                <canvas id="setupPerformanceCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <h3 class="card-title" style="margin:0;">آنالیز هوشمند قوانین استراتژی، ناحیه تصمیم، جهت/مومنتوم و ریسک</h3>
+              <button type="button" class="btn btn-sm btn-primary" id="btnRefreshAiAnalysis">به‌روزرسانی تحلیل</button>
+            </div>
+            <div id="aiAnalysisOutput" class="ai-analysis-box"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">گزارش روزانه و تخطی از حد ضرر روزانه</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>تعداد ترید</th>
+                    <th>برآیند روز ($)</th>
+                    <th>حد ضرر مجاز روز ($)</th>
+                    <th>وضعیت قانون</th>
+                    <th>میزان تخطی ($)</th>
+                  </tr>
+                </thead>
+                <tbody id="dailyRuleBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: ACCOUNTING -->
+        <section id="sec-accounting" class="section-panel hidden">
+          <div class="live-balance-card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+              <div>
+                <div style="font-size:12.5px; color:var(--muted);">موجودی لحظه‌ای حساب فعال (<span id="liveBalAccName">-</span>)</div>
+                <div id="liveBalanceValue" class="live-balance-main">$0.00</div>
+              </div>
+              <div style="font-size:11.5px; color:var(--muted);">
+                فرمول: موجودی اولیه + خالص واریز/برداشت + سود/زیان معاملات همین حساب
+              </div>
+            </div>
+            <div class="grid-4" id="accountingBreakdownBoxes"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">ثبت واریز و برداشت</h3>
+            <div id="accountingAccountNotice" class="msg-note" style="margin-bottom:10px;"></div>
+            <div class="grid-4">
+              <div class="field">
+                <label>تاریخ</label>
+                <input type="date" id="accDate">
+              </div>
+              <div class="field">
+                <label>نوع تراکنش</label>
+                <select id="accType">
+                  <option value="deposit">واریز (Deposit)</option>
+                  <option value="withdraw">برداشت (Withdraw)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>مبلغ ($)</label>
+                <input type="number" step="any" min="0" id="accAmount" placeholder="مثلاً 250">
+              </div>
+              <div class="field">
+                <label>توضیحات</label>
+                <input type="text" id="accNote" placeholder="توضیحات تراکنش">
+              </div>
+            </div>
+            <button type="button" class="btn btn-success" id="btnSaveTx">ثبت تراکنش</button>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">دفتر تراکنش‌های مالی حساب فعال</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>نوع</th>
+                    <th>مبلغ ($)</th>
+                    <th>توضیحات</th>
+                    <th>حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 5: STRATEGY FRAMEWORK (9 SEPARATE SUB-PAGES) -->
+        <section id="sec-framework" class="section-panel hidden">
+          <div id="fw-page-fw-tech" class="card fw-subpage">
+            <h3 class="card-title">۱. تکنیکال و مدیریت ستاپ‌ها</h3>
+            <div class="field">
+              <label>قواعد و تعاریف تکنیکال</label>
+              <textarea id="fwTechnical" placeholder="تعاریف تکنیکال استراتژی..."></textarea>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label>ستاپ‌های فعال (افزودن / حذف)</label>
+              <div id="fwSetupsChips" style="margin-bottom:8px;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="fwNewSetupInput" placeholder="نام ستاپ جدید مثلاً CLBr" style="flex:1; min-width:180px;">
+                <button type="button" class="btn btn-sm btn-success" id="fwAddSetupBtn">+ افزودن ستاپ</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-decision" class="card fw-subpage hidden">
+            <h3 class="card-title">۲. قوانین نواحی تصمیم، جهت مارکت و مومنتوم</h3>
+            <div class="sub-box" style="margin-bottom:12px;">
+              <h4 class="sub-title">مدیریت اسامی نواحی تصمیم (قابل انتخاب در جدول استیتمنت)</h4>
+              <div id="fwDecisionLevelsChips" style="margin-bottom:8px;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="fwNewDecisionLevelInput" placeholder="نام ناحیه تصمیم جدید (مثلاً H3 یا ناحیه نقدینگی)" style="flex:1; min-width:200px;">
+                <button type="button" class="btn btn-sm btn-success" id="fwAddDecisionLevelBtn">+ افزودن ناحیه تصمیم</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>قوانین نواحی تصمیم</label>
+                <textarea id="fwDecisionRules" placeholder="قانون ورود و واکنش در نواحی تصمیم..."></textarea>
+              </div>
+              <div class="field">
+                <label>قانون اجباری همسویی جهت مارکت و مومنتوم با ورود</label>
+                <textarea id="fwBiasMomentumRules" placeholder="مثلاً ورود Buy فقط در جهت Bullish با مومنتوم Strong یا Moderate..."></textarea>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div class="field" style="margin-bottom:0;">
+                <label>جهت مجاز برای خرید (Buy)</label>
+                <select id="fwAllowedBuyBias">
+                  <option value="Bullish">فقط Bullish</option>
+                  <option value="Bullish,Range">Bullish یا Range</option>
+                  <option value="ANY">هر جهت</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>جهت مجاز برای فروش (Sell)</label>
+                <select id="fwAllowedSellBias">
+                  <option value="Bearish">فقط Bearish</option>
+                  <option value="Bearish,Range">Bearish یا Range</option>
+                  <option value="ANY">هر جهت</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>حداقل مومنتوم مورد قبول</label>
+                <select id="fwMinMomentum">
+                  <option value="Moderate">Moderate و Strong</option>
+                  <option value="Strong">فقط Strong</option>
+                  <option value="ANY">همه موارد</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-symbols" class="card fw-subpage hidden">
+            <h3 class="card-title">۳. نمادهای معاملاتی و تایم معاملاتی مجاز</h3>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div>
+                <label>نمادهای معاملاتی مجاز</label>
+                <div id="fwSymbolsChips" style="margin-bottom:8px;"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <input type="text" id="fwNewSymbolInput" placeholder="مثلاً NDXUSD.x یا XAUUSD" style="flex:1; min-width:150px;">
+                  <button type="button" class="btn btn-sm btn-success" id="fwAddSymbolBtn">+ افزودن نماد</button>
                 </div>
-                <div class="field" style="margin-bottom:0;">
-                  <label>ساعت پایان مجاز</label>
-                  <input type="time" id="fwSessionEnd">
+              </div>
+              <div>
+                <label>تایم معاملاتی مجاز استراتژی (شروع و پایان)</label>
+                <div class="grid-2">
+                  <div class="field" style="margin-bottom:0;">
+                    <label>ساعت شروع مجاز</label>
+                    <input type="time" id="fwSessionStart">
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label>ساعت پایان مجاز</label>
+                    <input type="time" id="fwSessionEnd">
+                  </div>
                 </div>
               </div>
-              <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">
-                معاملات خارج از این بازه زمانی در تحلیل‌ها قابل بررسی هستند.
+            </div>
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-risk" class="card fw-subpage hidden">
+            <h3 class="card-title">۴. مدیریت سرمایه و ریسک</h3>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field">
+                <label>درصد ریسک هر معامله (%)</label>
+                <input type="number" step="0.1" id="fwRiskPercent">
+              </div>
+              <div class="field">
+                <label>سقف ریسک / ضرر روزانه (%)</label>
+                <input type="number" step="0.1" id="fwMaxDailyLossPct">
+              </div>
+            </div>
+            <div class="field">
+              <label>تعاریف مدیریت سرمایه و ریسک</label>
+              <textarea id="fwRisk" placeholder="تعاریف مدیریت سرمایه و ریسک..."></textarea>
+            </div>
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-prop" class="card fw-subpage hidden">
+            <h3 class="card-title">۵. قوانین Prop Firm و مقایسه با عملکرد حساب</h3>
+            <div class="grid-4">
+              <div class="field">
+                <label>حداکثر Drawdown روزانه پراپ (%)</label>
+                <input type="number" step="0.1" id="fwPropMaxDailyDdPct" placeholder="مثلاً 5">
+              </div>
+              <div class="field">
+                <label>حداکثر Drawdown کل پراپ (%)</label>
+                <input type="number" step="0.1" id="fwPropMaxTotalDdPct" placeholder="مثلاً 10">
+              </div>
+              <div class="field">
+                <label>تارگت سود مرحله پراپ (%)</label>
+                <input type="number" step="0.1" id="fwPropProfitTargetPct" placeholder="مثلاً 8">
+              </div>
+              <div class="field">
+                <label>حداقل R:R هدف هر معامله</label>
+                <input type="number" step="0.1" id="fwPropMinRr" placeholder="مثلاً 1.5">
+              </div>
+            </div>
+            <div class="field">
+              <label>توضیحات تکمیلی قوانین پراپ (اخبار، نگهداری پوزیشن آخر هفته و...)</label>
+              <textarea id="fwPropNotes" placeholder="قوانین خاص پراپ فرم..."></textarea>
+            </div>
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-stops" class="card fw-subpage hidden">
+            <h3 class="card-title">۶. مدیریت انواع استاپ و قیمت/مقدار استاپ</h3>
+            <div id="fwStopTypesList" style="margin-bottom:10px;"></div>
+            <div class="grid-3">
+              <div class="field" style="margin-bottom:0;">
+                <label>نام نوع استاپ</label>
+                <input type="text" id="fwNewStopName" placeholder="مثلاً ساختاری یا ATR">
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>قیمت / مقدار پیش‌فرض استاپ ($ یا پیپ)</label>
+                <input type="number" step="any" id="fwNewStopPrice" placeholder="مثلاً 10 یا 25">
+              </div>
+              <div class="field" style="margin-bottom:0; display:flex; align-items:flex-end;">
+                <button type="button" class="btn btn-success" style="width:100%;" id="fwAddStopTypeBtn">+ افزودن نوع استاپ</button>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="sub-box">
-          <h4 class="sub-title">۳. مدیریت سرمایه و ریسک</h4>
-          <div class="grid-2" style="margin-bottom:10px;">
+          <div id="fw-page-fw-tags" class="card fw-subpage hidden">
+            <h3 class="card-title">۷. مدیریت ستون‌های تگ‌دار سفارشی و انتخابی</h3>
+            <div class="grid-3">
+              <div class="field">
+                <label>نام ستون تگ‌دار جدید</label>
+                <input type="text" id="fwNewTagColName" placeholder="مثلاً کیفیت کندل ورود">
+              </div>
+              <div class="field">
+                <label>تگ‌های قابل انتخاب (با کاما جدا کنید)</label>
+                <input type="text" id="fwNewTagColOptions" placeholder="A+, A, B">
+              </div>
+              <div class="field" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn btn-success" style="width:100%;" id="fwAddTagColBtn">+ افزودن ستون تگ‌دار</button>
+              </div>
+            </div>
+            <div id="fwTagColumnsList" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="fw-page-fw-psych" class="card fw-subpage hidden">
+            <h3 class="card-title">۸. روانشناسی معاملاتی</h3>
             <div class="field">
-              <label>درصد ریسک هر معامله (%)</label>
-              <input type="number" step="0.1" id="fwRiskPercent">
+              <label>تعاریف و قواعد روانشناختی</label>
+              <textarea id="fwPsychology" placeholder="تعاریف و قواعد روانشناختی..."></textarea>
             </div>
-            <div class="field">
-              <label>سقف ریسک / ضرر روزانه (%)</label>
-              <input type="number" step="0.1" id="fwMaxDailyLossPct">
+            <button type="button" class="btn btn-primary" data-save-fw="1">ذخیره تغییرات این بخش</button>
+          </div>
+
+          <div id="fw-page-fw-checklist" class="card fw-subpage hidden">
+            <h3 class="card-title">۹. چک‌لیست استراتژی معاملاتی</h3>
+            <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+              <input type="text" id="newChecklistItem" placeholder="آیتم جدید چک‌لیست..." style="flex:1; min-width:220px;">
+              <button type="button" class="btn btn-success" id="btnAddChecklist">+ افزودن به چک‌لیست</button>
             </div>
+            <div id="checklistItemsArea"></div>
           </div>
-          <div class="field">
-            <label>تعاریف مدیریت سرمایه و ریسک</label>
-            <textarea id="fwRisk" placeholder="تعاریف مدیریت سرمایه و ریسک..."></textarea>
-          </div>
-        </div>
+        </section>
 
-        <div class="sub-box">
-          <h4 class="sub-title">۴. مدیریت انواع استاپ و قیمت/مقدار استاپ</h4>
-          <div id="fwStopTypesList" style="margin-bottom:10px;"></div>
-          <div class="grid-3">
-            <div class="field" style="margin-bottom:0;">
-              <label>نام نوع استاپ</label>
-              <input type="text" id="fwNewStopName" placeholder="مثلاً ساختاری یا ATR">
+        <!-- SECTION 6: SETTINGS -->
+        <section id="sec-settings" class="section-panel hidden">
+          <div class="card">
+            <h3 class="card-title">تنظیمات کلی پنل</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label>نام پنل در هدر</label>
+                <input type="text" id="setPanelName">
+              </div>
+              <div class="field">
+                <label>رنگ نوار بالایی (Header)</label>
+                <input type="color" id="setHeaderColor">
+              </div>
+              <div class="field">
+                <label>آپلود لوگو (تصویر)</label>
+                <input type="file" id="setLogoFile" accept="image/*">
+              </div>
+              <div class="field">
+                <label>نور و تم پنل (روشن / تاریک)</label>
+                <button type="button" class="btn btn-primary" style="width:100%;" id="btnToggleTheme">حالت تاریک فعال است — تغییر به روشن</button>
+              </div>
             </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>قیمت / مقدار پیش‌فرض استاپ ($ یا پیپ)</label>
-              <input type="number" step="any" id="fwNewStopPrice" placeholder="مثلاً 10 یا 25">
-            </div>
-            <div class="field" style="margin-bottom:0; display:flex; align-items:flex-end;">
-              <button type="button" class="btn btn-success" style="width:100%;" id="fwAddStopTypeBtn">+ افزودن نوع استاپ</button>
-            </div>
+            <button type="button" class="btn btn-primary" style="margin-top:8px;" id="btnSaveSettings">ذخیره تنظیمات کلی</button>
           </div>
-        </div>
+        </section>
 
-        <div class="sub-box">
-          <h4 class="sub-title">۵. مدیریت ستون‌های تگ‌دار سفارشی و انتخابی</h4>
-          <div class="grid-3">
-            <div class="field">
-              <label>نام ستون تگ‌دار جدید</label>
-              <input type="text" id="fwNewTagColName" placeholder="مثلاً وضعیت ذهن">
-            </div>
-            <div class="field">
-              <label>تگ‌های قابل انتخاب (با کاما جدا کنید)</label>
-              <input type="text" id="fwNewTagColOptions" placeholder="گزینه ۱, گزینه ۲, گزینه ۳">
-            </div>
-            <div class="field" style="display:flex; align-items:flex-end;">
-              <button type="button" class="btn btn-success" style="width:100%;" id="fwAddTagColBtn">+ افزودن ستون تگ‌دار</button>
-            </div>
-          </div>
-          <div id="fwTagColumnsList" style="margin-top:10px;"></div>
-        </div>
-
-        <div class="sub-box">
-          <h4 class="sub-title">۶. روانشناسی</h4>
-          <div class="field">
-            <label>تعاریف و قواعد روانشناختی</label>
-            <textarea id="fwPsychology" placeholder="تعاریف و قواعد روانشناختی..."></textarea>
-          </div>
-        </div>
-
-        <button type="button" class="btn btn-primary" style="margin-top:12px;" id="btnSaveFramework">ذخیره بخش‌های استراتژی</button>
       </div>
-
-      <div class="card">
-        <h3 class="card-title">چک‌لیست استراتژی معاملاتی</h3>
-        <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-          <input type="text" id="newChecklistItem" placeholder="آیتم جدید چک‌لیست..." style="flex:1; min-width:220px;">
-          <button type="button" class="btn btn-success" id="btnAddChecklist">+ افزودن به چک‌لیست</button>
-        </div>
-        <div id="checklistItemsArea"></div>
-      </div>
-    </section>
-
-    <section id="sec-settings" class="section-panel hidden">
-      <div class="card">
-        <h3 class="card-title">تنظیمات کلی پنل</h3>
-        <div class="grid-2">
-          <div class="field">
-            <label>نام پنل در هدر</label>
-            <input type="text" id="setPanelName">
-          </div>
-          <div class="field">
-            <label>رنگ نوار بالایی (Header)</label>
-            <input type="color" id="setHeaderColor">
-          </div>
-          <div class="field">
-            <label>آپلود لوگو (تصویر)</label>
-            <input type="file" id="setLogoFile" accept="image/*">
-          </div>
-          <div class="field">
-            <label>نور و تم پنل (روشن / تاریک)</label>
-            <button type="button" class="btn btn-primary" style="width:100%;" id="btnToggleTheme">حالت تاریک (شب) فعال است — تغییر به روشن</button>
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary" style="margin-top:8px;" id="btnSaveSettings">ذخیره تنظیمات کلی</button>
-      </div>
-    </section>
-  </div>
-</div>
-
-<div id="accountsModal" class="modal-backdrop">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h3 class="modal-title">مدیریت و افزودن حساب (پراپ / ریل)</h3>
-      <button type="button" class="btn btn-sm btn-danger" id="closeAccountsModal">بستن</button>
-    </div>
-    <input type="hidden" id="editingAccountId">
-    <div class="grid-2">
-      <div class="field">
-        <label>نام حساب</label>
-        <input type="text" id="accNameInput" placeholder="مثلاً پراپ ۱ یا ریل ۱">
-      </div>
-      <div class="field">
-        <label>نوع حساب</label>
-        <select id="accKindInput">
-          <option value="prop">پراپ (Prop)</option>
-          <option value="real">ریل (Real)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>نام بروکر یا پراپ</label>
-        <input type="text" id="accBrokerInput" placeholder="مثلاً TopTier یا آمارکتس">
-      </div>
-      <div class="field">
-        <label>شماره حساب</label>
-        <input type="text" id="accNumberInput" placeholder="شماره حساب">
-      </div>
-      <div class="field">
-        <label>موجودی اولیه / سایز حساب ($)</label>
-        <input type="number" step="any" id="accBalanceInput" placeholder="1000">
-      </div>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-      <button type="button" class="btn btn-primary" id="btnSaveAccount">ذخیره حساب</button>
-      <button type="button" class="btn" id="btnResetAccount">فرم جدید</button>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>نام حساب</th>
-            <th>نوع</th>
-            <th>بروکر / پراپ</th>
-            <th>شماره</th>
-            <th>موجودی ($)</th>
-            <th>عملیات</th>
-          </tr>
-        </thead>
-        <tbody id="accountsTableBody"></tbody>
-      </table>
     </div>
   </div>
 </div>
@@ -937,7 +1332,7 @@
 <div id="verifyModal" class="modal-backdrop">
   <div class="modal-card">
     <div class="modal-header">
-      <h3 class="modal-title">تایید پنل و درخواست‌های در انتظار</h3>
+      <h3 class="modal-title">تایید پنل، صدور کد بازیابی رمز و مدیریت کاربران</h3>
       <button type="button" class="btn btn-sm btn-danger" id="closeVerifyModal">بستن</button>
     </div>
     <div id="verifyModalBody"></div>
@@ -946,7 +1341,54 @@
 
 <script>
 const STORAGE_KEY = "personal_journal_v13";
+const DEVICE_SESSION_KEY = "journal_device_session_v13";
+const SESSION_TIMEOUT_MS = 60 * 60 * 1000;
 let memoryState = null;
+let draftStatementRows = [];
+let activeFrameworkSubpage = "fw-tech";
+
+function getDeviceSession() {
+  try {
+    const raw = window.localStorage.getItem(DEVICE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.username || !parsed.lastActive) return null;
+    if (Date.now() - parsed.lastActive > SESSION_TIMEOUT_MS) {
+      window.localStorage.removeItem(DEVICE_SESSION_KEY);
+      return null;
+    }
+    parsed.lastActive = Date.now();
+    window.localStorage.setItem(DEVICE_SESSION_KEY, JSON.stringify(parsed));
+    return parsed.username;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setDeviceSession(username) {
+  try {
+    if (!username) {
+      window.localStorage.removeItem(DEVICE_SESSION_KEY);
+    } else {
+      window.localStorage.setItem(DEVICE_SESSION_KEY, JSON.stringify({
+        username,
+        lastActive: Date.now()
+      }));
+    }
+  } catch (e) {}
+}
+
+function touchDeviceSession() {
+  const activeU = getDeviceSession();
+  if (activeU && state && state.users && state.users[activeU]) {
+    state.sessionUser = activeU;
+  } else if (state && state.sessionUser && document.getElementById("appScreen").style.display === "block") {
+    state.sessionUser = null;
+    document.getElementById("appScreen").style.display = "none";
+    document.getElementById("authScreen").style.display = "flex";
+    document.getElementById("authMsg").textContent = "نشست این دستگاه به پایان رسید. لطفاً مجدداً وارد شوید.";
+  }
+}
 
 function toEnglishDigits(str) {
   return String(str || "")
@@ -1011,6 +1453,7 @@ function calculateTradeMetrics(t, baseBalance) {
   const entry = parseFloat(t.entry) || 0;
   const exit = parseFloat(t.exit) || 0;
   const sl = parseFloat(t.stopLoss);
+  const tp = parseFloat(t.takeProfit);
 
   const rawPriceDiff = side === "Buy" ? (exit - entry) : (entry - exit);
   const pnlPips = spec.pipSize > 0 ? (rawPriceDiff / spec.pipSize) : 0;
@@ -1024,16 +1467,32 @@ function calculateTradeMetrics(t, baseBalance) {
 
   let riskPct = 0;
   let slPips = 0;
-  if (!isNaN(sl) && sl > 0 && entry > 0 && lot > 0 && baseBalance > 0) {
+  let riskDollar = 0;
+  if (!isNaN(sl) && sl > 0 && entry > 0 && lot > 0) {
     slPips = Math.abs(entry - sl) / spec.pipSize;
-    const rawRiskUnits = slPips * spec.pipValuePerLot * lot;
-    riskPct = (rawRiskUnits / baseBalance) * 100;
+    riskDollar = slPips * spec.pipValuePerLot * lot;
+    if (baseBalance > 0) riskPct = (riskDollar / baseBalance) * 100;
   } else if (t.riskPct !== undefined && !isNaN(parseFloat(t.riskPct))) {
     riskPct = parseFloat(t.riskPct) || 0;
+    riskDollar = (baseBalance * riskPct) / 100;
+  }
+
+  let plannedRr = 0;
+  if (!isNaN(tp) && tp > 0 && !isNaN(sl) && sl > 0 && entry > 0) {
+    const rewardDist = side === "Buy" ? (tp - entry) : (entry - tp);
+    const riskDist = Math.abs(entry - sl);
+    if (riskDist > 1e-9 && rewardDist > 0) {
+      plannedRr = rewardDist / riskDist;
+    }
   }
 
   const pnlPct = baseBalance > 0 ? (pnlDollar / baseBalance) * 100 : 0;
-  const rrRatio = riskPct > 1e-9 ? (pnlPct / riskPct) : 0;
+  let rrRatio = 0;
+  if (riskDollar > 1e-9) {
+    rrRatio = pnlDollar / riskDollar;
+  } else if (riskPct > 1e-9) {
+    rrRatio = pnlPct / riskPct;
+  }
 
   let outcomeLabel = "ریسک فری";
   let outcomeCode = "breakeven";
@@ -1048,32 +1507,93 @@ function calculateTradeMetrics(t, baseBalance) {
     outcomeCode = "stoploss";
   }
 
-  return { pnlPips, pnlDollar, slPips, riskPct, pnlPct, rrRatio, outcomeLabel, outcomeCode };
+  return { pnlPips, pnlDollar, slPips, riskPct, riskDollar, pnlPct, rrRatio, plannedRr, outcomeLabel, outcomeCode };
+}
+
+function getAccountFinancialSummary(acc) {
+  const d = curData();
+  const initBal = parseFloat(acc.balance) || 0;
+  let totalDeposits = 0;
+  let totalWithdraws = 0;
+  d.transactions.filter(tx => tx.accountId === acc.id).forEach(tx => {
+    const amt = Math.abs(parseFloat(tx.amount) || 0);
+    if (tx.type === "deposit") totalDeposits += amt;
+    else totalWithdraws += amt;
+  });
+
+  const accTrades = d.trades.filter(t => t.accountId === acc.id);
+  const tradesPnl = accTrades.reduce((sum, t) => sum + calculateTradeMetrics(t, initBal).pnlDollar, 0);
+  const liveBalance = initBal + (totalDeposits - totalWithdraws) + tradesPnl;
+  const pnlPct = initBal > 0 ? (tradesPnl / initBal) * 100 : 0;
+
+  let lastDateIso = acc.createdAt || "";
+  accTrades.forEach(t => {
+    const iso = getTradeIsoDate(t);
+    if (iso && iso > lastDateIso) lastDateIso = iso;
+  });
+
+  let inactiveDays = 0;
+  if (lastDateIso) {
+    const lastMs = Date.parse(lastDateIso + "T00:00:00Z");
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayMs = Date.parse(todayIso + "T00:00:00Z");
+    if (!isNaN(lastMs) && !isNaN(todayMs)) {
+      inactiveDays = Math.max(0, Math.floor((todayMs - lastMs) / 86400000));
+    }
+  }
+
+  let propStatusLabel = "حساب ریل";
+  let propBadgeClass = "badge-real";
+  if (acc.kind === "prop") {
+    const phases = parseInt(acc.propPhases, 10) || 2;
+    const p1Target = parseFloat(acc.phase1Target) || 8;
+    const p2Target = parseFloat(acc.phase2Target) || 5;
+    const p3Target = parseFloat(acc.phase3Target) || 4;
+    const stage = acc.propStage || "phase1";
+
+    if (stage === "failed") {
+      propStatusLabel = "مردود شده (Failed)";
+      propBadgeClass = "badge-viol";
+    } else if (stage === "funded") {
+      propStatusLabel = "حساب واقعی پاس شده (Funded)";
+      propBadgeClass = "badge-ok";
+    } else if (stage === "phase3" && phases >= 3) {
+      propStatusLabel = "مرحله سوم چالش (تارگت " + p3Target + "%)";
+      propBadgeClass = "badge-prop";
+    } else if (stage === "phase2" && phases >= 2) {
+      propStatusLabel = "مرحله دوم چالش (تارگت " + p2Target + "%)";
+      propBadgeClass = "badge-prop";
+    } else {
+      propStatusLabel = "مرحله اول چالش (تارگت " + p1Target + "%)";
+      propBadgeClass = "badge-be";
+    }
+  }
+
+  return {
+    initBal,
+    totalDeposits,
+    totalWithdraws,
+    tradesPnl,
+    liveBalance,
+    pnlPct,
+    inactiveDays,
+    lastDateIso,
+    propStatusLabel,
+    propBadgeClass
+  };
 }
 
 function createSampleMtTrades(accountId, accountKind) {
   const uidPrefix = "tr-sample-" + accountId + "-" + Date.now() + "-";
   const raw = [
-    ["2026-11-24", "15:12", "NDXUSD.x", "Buy", 0.20, 21120.5, 21095.5, 21175.5, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-11-24", "16:05", "NDXUSD.x", "Sell", 0.20, 21165.0, 21190.0, 21190.0, "CLBb", "ثابت", "با اعتمادبه‌نفس", "استرس و چک کردن مداوم", "پذیرش منطقی ضرر"],
-    ["2026-11-25", "11:20", "XAUUSD", "Buy", 0.15, 2642.0, 2638.5, 2649.5, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
-    ["2026-11-25", "15:40", "US30.x", "Buy", 0.25, 44310.0, 44290.0, 44346.0, "CLBf", "ریسک‌فری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-11-26", "14:55", "NDXUSD.x", "Sell", 0.20, 21210.0, 21235.0, 21140.0, "CLBp", "ساختاری", "با اعتمادبه‌نفس", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
-    ["2026-11-26", "17:10", "NDXUSD.x", "Buy", 0.20, 21160.0, 21135.0, 21161.5, "CLBb", "ریسک‌فری", "مضطرب / استرس", "ترس از برگشت سود", "پشیمانی از خروج زودهنگام"],
-    ["2026-11-27", "10:45", "EURUSD", "Sell", 0.50, 1.0560, 1.0570, 1.0542, "CLBb", "ثابت", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-11-27", "15:30", "NDXUSD.x", "Buy", 0.30, 21240.0, 21213.0, 21213.0, "CLBf", "ساختاری", "عجول / FOMO", "استرس و چک کردن مداوم", "عصبانیت / کلافگی"],
-    ["2026-11-27", "16:20", "NDXUSD.x", "Buy", 0.30, 21230.0, 21200.0, 21200.0, "CLBf", "ساختاری", "انتقام‌جویانه", "استرس و چک کردن مداوم", "عصبانیت / کلافگی"],
-    ["2026-11-28", "15:05", "XAUUSD", "Buy", 0.20, 2655.0, 2652.5, 2664.0, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-11-28", "16:45", "US30.x", "Sell", 0.20, 44490.0, 44515.0, 44455.0, "CLBb", "ثابت", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-12-01", "15:18", "NDXUSD.x", "Buy", 0.30, 21310.0, 21293.0, 21360.0, "CLBp", "ساختاری", "با اعتمادبه‌نفس", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
-    ["2026-12-01", "17:02", "XAUUSD", "Sell", 0.15, 2670.5, 2674.5, 2674.5, "CLBb", "ثابت", "خسته / بی‌حوصله", "تردید در نگه داشتن", "پذیرش منطقی ضرر"],
-    ["2026-12-02", "11:10", "EURUSD", "Buy", 0.40, 1.0510, 1.0498, 1.0535, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-12-02", "15:50", "NDXUSD.x", "Sell", 0.25, 21390.0, 21410.0, 21334.0, "CLBp", "ریسک‌فری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-12-03", "14:50", "US30.x", "Buy", 0.30, 44520.0, 44503.0, 44560.0, "CLBb", "ساختاری", "با اعتمادبه‌نفس", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-12-03", "16:35", "NDXUSD.x", "Buy", 0.20, 21410.0, 21385.0, 21385.0, "CLBf", "ثابت", "عجول / FOMO", "استرس و چک کردن مداوم", "پذیرش منطقی ضرر"],
-    ["2026-12-04", "15:15", "XAUUSD", "Buy", 0.20, 2662.0, 2659.5, 2670.0, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
-    ["2026-12-05", "15:25", "NDXUSD.x", "Buy", 0.30, 21450.0, 21433.0, 21506.0, "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
-    ["2026-12-05", "17:15", "US30.x", "Sell", 0.20, 44680.0, 44705.0, 44645.0, "CLBb", "ریسک‌فری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"]
+    ["2026-11-24", "15:12", "NDXUSD.x", "Buy", 0.20, 21120.5, 21095.5, 21180.5, 21175.5, "H3", "Bullish", "Strong", "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
+    ["2026-11-24", "16:05", "NDXUSD.x", "Sell", 0.20, 21165.0, 21190.0, 21115.0, 21190.0, "H4", "Bearish", "Moderate", "CLBb", "ثابت", "با اعتمادبه‌نفس", "استرس و چک کردن مداوم", "پذیرش منطقی ضرر"],
+    ["2026-11-25", "11:20", "XAUUSD", "Buy", 0.15, 2642.0, 2638.5, 2652.0, 2649.5, "L3", "Bullish", "Strong", "CLBp", "ساختاری", "آرام و متمرکز", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
+    ["2026-11-25", "15:40", "US30.x", "Buy", 0.25, 44310.0, 44290.0, 44360.0, 44346.0, "L4", "Bullish", "Strong", "CLBf", "ریسک‌فری", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
+    ["2026-11-26", "14:55", "NDXUSD.x", "Sell", 0.20, 21210.0, 21235.0, 21135.0, 21140.0, "H5", "Bearish", "Strong", "CLBp", "ساختاری", "با اعتمادبه‌نفس", "آرام و پایبند به پلن", "خوشحال / پرانرژی"],
+    ["2026-11-26", "17:10", "NDXUSD.x", "Buy", 0.20, 21160.0, 21135.0, 21210.0, 21161.5, "L3", "Range", "Weak / Divergence", "CLBb", "ریسک‌فری", "مضطرب / استرس", "ترس از برگشت سود", "پشیمانی از خروج زودهنگام"],
+    ["2026-11-27", "10:45", "EURUSD", "Sell", 0.50, 1.0560, 1.0570, 1.0540, 1.0542, "H3", "Bearish", "Moderate", "CLBb", "ثابت", "آرام و متمرکز", "آرام و پایبند به پلن", "رضایت از اجرای پلن"],
+    ["2026-11-27", "15:30", "NDXUSD.x", "Buy", 0.30, 21240.0, 21213.0, 21300.0, 21213.0, "L5", "Bearish", "Weak / Divergence", "CLBf", "ساختاری", "عجول / FOMO", "استرس و چک کردن مداوم", "عصبانیت / کلافگی"]
   ];
 
   return raw.map((r, i) => {
@@ -1089,12 +1609,16 @@ function createSampleMtTrades(accountId, accountKind) {
       lot: r[4],
       entry: r[5],
       stopLoss: r[6],
-      exit: r[7],
-      setup: r[8],
-      stopType: r[9],
-      emoBefore: r[10],
-      emoDuring: r[11],
-      emoAfter: r[12],
+      takeProfit: r[7],
+      exit: r[8],
+      decisionLevel: r[9],
+      marketBias: r[10],
+      momentum: r[11],
+      setup: r[12],
+      stopType: r[13],
+      emoBefore: r[14],
+      emoDuring: r[15],
+      emoAfter: r[16],
       tags: {}
     };
     const m = calculateTradeMetrics(baseObj, 1000);
@@ -1107,10 +1631,11 @@ function createSampleMtTrades(accountId, accountKind) {
 
 function defaultUserData(username, strategyName, includeSamples) {
   const defaultAccId = "acc-" + username + "-1";
+  const todayIso = new Date().toISOString().slice(0, 10);
   return {
     strategyName: strategyName || "استراتژی شخصی",
     settings: {
-      panelName: "پنل ژورنال معاملاتی",
+      panelName: "سامانه ثبت ژورنال های معاملاتی پیشرفته",
       headerColor: "#020617",
       logoDataUrl: "",
       theme: "dark",
@@ -1120,14 +1645,33 @@ function defaultUserData(username, strategyName, includeSamples) {
       sessionEnd: "18:30",
       symbols: ["NDXUSD.x", "US30.x", "XAUUSD", "EURUSD"],
       setups: ["CLBp", "CLBb", "CLBf"],
+      decisionLevels: ["H3", "H4", "H5", "L3", "L4", "L5"],
       stopTypes: ["ساختاری", "ثابت", "ریسک‌فری"],
       stopTypePrices: { "ساختاری": 5, "ثابت": 5, "ریسک‌فری": 0 }
     },
     tagColumns: [],
     activeFilters: ["dateRange", "week", "symbol", "setup", "outcome"],
-    filterValues: { year: "", month: "", week: "all", dateFrom: "", dateTo: "", symbol: "", accountType: "", setup: "", stopType: "", outcome: "", emotion: "", violation: "", lotViolation: "" },
+    filterValues: {
+      year: "", month: "", week: "all", dateFrom: "", dateTo: "",
+      symbol: "", accountType: "", setup: "", stopType: "",
+      decisionLevel: "", biasMomentum: "", outcome: "", emotion: "",
+      violation: "", lotViolation: "", customTag: ""
+    },
     accounts: [
-      { id: defaultAccId, name: "پراپ ۱", kind: "prop", broker: "پراپ نمونه", accNumber: "1001", balance: 1000 }
+      {
+        id: defaultAccId,
+        name: "پراپ ۱",
+        kind: "prop",
+        broker: "پراپ نمونه",
+        accNumber: "1001",
+        balance: 1000,
+        createdAt: todayIso,
+        propPhases: 2,
+        phase1Target: 8,
+        phase2Target: 5,
+        phase3Target: 4,
+        propStage: "phase1"
+      }
     ],
     activeAccountId: defaultAccId,
     trades: includeSamples ? createSampleMtTrades(defaultAccId, "prop") : [],
@@ -1136,6 +1680,16 @@ function defaultUserData(username, strategyName, includeSamples) {
       psychology: "",
       risk: "",
       technical: "",
+      decisionRules: "",
+      biasMomentumRules: "",
+      allowedBuyBias: "Bullish",
+      allowedSellBias: "Bearish",
+      minMomentum: "Moderate",
+      propMaxDailyDdPct: 5,
+      propMaxTotalDdPct: 10,
+      propProfitTargetPct: 8,
+      propMinRr: 1.5,
+      propNotes: "",
       checklist: []
     }
   };
@@ -1148,6 +1702,7 @@ function initialState() {
         password: "123",
         verified: true,
         isAdmin: true,
+        resetCode: "",
         data: defaultUserData("admin", "کاماریلا", true)
       }
     },
@@ -1168,6 +1723,12 @@ function loadState() {
 }
 
 let state = loadState();
+const initialDeviceUser = getDeviceSession();
+if (initialDeviceUser && state.users && state.users[initialDeviceUser] && state.users[initialDeviceUser].verified) {
+  state.sessionUser = initialDeviceUser;
+} else {
+  state.sessionUser = null;
+}
 
 const SUPABASE_URL = "https://ddmcdqqlsqzxoyyiibjw.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_TS8gTkHQWkvFsItkoCiGXQ_41-iXRO3";
@@ -1175,6 +1736,12 @@ const SUPABASE_ROW_ID = "main_journal_v13";
 
 let _cloudSyncTimer = null;
 let _isPullingCloud = false;
+
+function buildCloudPayload(srcState) {
+  const clone = JSON.parse(JSON.stringify(srcState || initialState()));
+  clone.sessionUser = null;
+  return clone;
+}
 
 async function pushStateToCloud(nextState) {
   if (_isPullingCloud) return;
@@ -1189,7 +1756,7 @@ async function pushStateToCloud(nextState) {
       },
       body: JSON.stringify({
         id: SUPABASE_ROW_ID,
-        payload: nextState,
+        payload: buildCloudPayload(nextState),
         updated_at: new Date().toISOString()
       })
     });
@@ -1233,7 +1800,7 @@ async function pullStateFromCloud() {
 function saveState() {
   memoryState = state;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildCloudPayload(state)));
   } catch (e) {}
   scheduleCloudPush(state);
 }
@@ -1263,8 +1830,20 @@ function applyTheme(theme) {
   const btn = document.getElementById("btnToggleTheme");
   if (btn) {
     btn.textContent = isLight
-      ? "حالت روشن (روز) فعال است — تغییر به تاریک"
-      : "حالت تاریک (شب) فعال است — تغییر به روشن";
+      ? "حالت روشن فعال است — تغییر به تاریک"
+      : "حالت تاریک فعال است — تغییر به روشن";
+  }
+}
+
+function setSidebarCollapsed(collapsed) {
+  const rail = document.getElementById("rightSidebar");
+  const barBtn = document.getElementById("btnToggleSidebarBar");
+  if (!rail) return;
+  rail.classList.toggle("aside-hidden", Boolean(collapsed));
+  if (barBtn) {
+    const svg = barBtn.querySelector("svg");
+    if (svg) svg.style.transform = collapsed ? "rotate(180deg)" : "rotate(0deg)";
+    barBtn.title = collapsed ? "باز کردن منو" : "بستن منو";
   }
 }
 
@@ -1281,7 +1860,7 @@ function handleLogin() {
   const p = document.getElementById("loginPass").value;
   const msgEl = document.getElementById("authMsg");
   if (!u || !p) {
-    msgEl.textContent = "نام کاربری و رمز عبور را وارد کنید (پیش‌فرض ادمین: admin / 123).";
+    msgEl.textContent = "نام کاربری و رمز عبور را وارد کنید.";
     return;
   }
   const userObj = state.users[u];
@@ -1290,13 +1869,45 @@ function handleLogin() {
     return;
   }
   if (!userObj.verified) {
-    msgEl.textContent = "این پنل هنوز توسط ادمین تایید نشده است.";
+    msgEl.textContent = "این پنل هنوز توسط مدیر سامانه تایید نشده است.";
     return;
   }
   state.sessionUser = u;
+  setDeviceSession(u);
   saveState();
   bootApp();
-  showToast("وارد پنل شدید.");
+  showToast("ورود روی این دستگاه انجام شد.");
+}
+
+function handleConfirmResetPass() {
+  const u = document.getElementById("fpUsername").value.trim();
+  const code = document.getElementById("fpCode").value.trim();
+  const newPass = document.getElementById("fpNewPass").value;
+  const msgEl = document.getElementById("authMsg");
+
+  if (!u || !code || !newPass) {
+    msgEl.textContent = "نام کاربری، کد تایید ادمین و رمز عبور جدید را وارد کنید.";
+    return;
+  }
+  const userObj = state.users[u];
+  if (!userObj) {
+    msgEl.textContent = "کاربری با این نام یافت نشد.";
+    return;
+  }
+  if (!userObj.resetCode || userObj.resetCode !== code) {
+    msgEl.textContent = "کد تایید واردشده معتبر نیست. کد جدید را از ادمین دریافت کنید.";
+    return;
+  }
+  userObj.password = newPass;
+  userObj.resetCode = "";
+  saveState();
+  document.getElementById("fpCode").value = "";
+  document.getElementById("fpNewPass").value = "";
+  document.getElementById("forgotPassBox").classList.add("hidden");
+  document.getElementById("loginUser").value = u;
+  document.getElementById("loginPass").value = "";
+  msgEl.textContent = "رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید.";
+  showToast("رمز عبور به‌روزرسانی شد.");
 }
 
 function handleRegister() {
@@ -1318,6 +1929,7 @@ function handleRegister() {
     password: p,
     verified: false,
     isAdmin: false,
+    resetCode: "",
     data: defaultUserData(u, s, false)
   };
 
@@ -1331,11 +1943,12 @@ function handleRegister() {
   document.getElementById("regUser").value = "";
   document.getElementById("regPass").value = "";
   document.getElementById("regStrategy").value = "";
-  msgEl.textContent = "درخواست ساخت پنل جدید (با اطلاعات کاملاً خالی و مجزا) ثبت شد. با حساب ادمین (admin) وارد شوید و آن را تایید کنید.";
+  msgEl.textContent = "درخواست ساخت پنل ثبت شد. پس از تایید مدیر سامانه فعال خواهد شد.";
 }
 
 function logout() {
   state.sessionUser = null;
+  setDeviceSession(null);
   saveState();
   document.getElementById("appScreen").style.display = "none";
   document.getElementById("authScreen").style.display = "flex";
@@ -1349,15 +1962,15 @@ function curData() {
   if (!d.settings.stopTypes) d.settings.stopTypes = ["ساختاری", "ثابت", "ریسک‌فری"];
   if (!d.settings.stopTypePrices) d.settings.stopTypePrices = {};
   if (!d.settings.symbols) d.settings.symbols = ["NDXUSD.x", "US30.x", "XAUUSD", "EURUSD"];
+  if (!Array.isArray(d.settings.decisionLevels)) d.settings.decisionLevels = ["H3", "H4", "H5", "L3", "L4", "L5"];
   if (!d.settings.theme) d.settings.theme = "dark";
-  if (!d.filterValues) d.filterValues = { year: "", month: "", week: "", symbol: "", accountType: "", setup: "", stopType: "", outcome: "", violation: "" };
-  if (d.filterValues.week === undefined) d.filterValues.week = "";
-  if (d.filterValues.emotion === undefined) d.filterValues.emotion = "";
-  if (d.filterValues.dateFrom === undefined) d.filterValues.dateFrom = "";
-  if (d.filterValues.dateTo === undefined) d.filterValues.dateTo = "";
-  if (d.filterValues.lotViolation === undefined) d.filterValues.lotViolation = "";
+  if (!d.settings.panelName) d.settings.panelName = "سامانه ثبت ژورنال های معاملاتی پیشرفته";
+  if (!d.filterValues) d.filterValues = {};
+  if (d.filterValues.week === undefined) d.filterValues.week = "all";
+  if (!d.framework) d.framework = {};
   if (!Array.isArray(d.trades)) d.trades = [];
   if (!Array.isArray(d.transactions)) d.transactions = [];
+  if (!Array.isArray(d.tagColumns)) d.tagColumns = [];
 
   const defaultAccId = d.accounts[0] ? d.accounts[0].id : "";
   if (defaultAccId) {
@@ -1393,7 +2006,9 @@ function getActiveAccountTransactions() {
 }
 
 function bootApp() {
-  if (!state.sessionUser || !state.users[state.sessionUser]) return;
+  const activeU = getDeviceSession();
+  if (!activeU || !state.users[activeU] || !state.users[activeU].verified) return;
+  state.sessionUser = activeU;
   document.getElementById("authScreen").style.display = "none";
   document.getElementById("appScreen").style.display = "block";
   const today = new Date().toISOString().slice(0, 10);
@@ -1406,16 +2021,41 @@ function bootApp() {
   renderAll();
 }
 
-function switchSection(sec) {
+function switchSection(sec, fwSubId) {
+  touchDeviceSession();
+  if (!state.sessionUser) return;
   document.querySelectorAll(".section-panel").forEach(el => el.classList.add("hidden"));
   const target = document.getElementById("sec-" + sec);
   if (target) target.classList.remove("hidden");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
+
+  document.querySelectorAll(".rail-btn[data-sec]").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
+  const stratToggle = document.getElementById("btnStrategyDropdownToggle");
+  if (stratToggle) stratToggle.classList.toggle("active", sec === "framework");
+
+  if (sec === "accounts") renderAccountsManager();
   if (sec === "journal") { renderFilters(); renderTradesTable(); }
   if (sec === "analytics") renderAnalytics();
   if (sec === "accounting") renderAccounting();
-  if (sec === "framework") renderFramework();
+  if (sec === "framework") {
+    if (fwSubId) activeFrameworkSubpage = fwSubId;
+    document.getElementById("strategySubmenu").classList.remove("hidden");
+    document.getElementById("strategyChevron").textContent = "▴";
+    renderFramework();
+    switchFrameworkSubpage(activeFrameworkSubpage);
+  } else {
+    document.querySelectorAll(".rail-sub-btn").forEach(b => b.classList.remove("active"));
+  }
   if (sec === "settings") renderSettings();
+}
+
+function switchFrameworkSubpage(subId) {
+  activeFrameworkSubpage = subId || "fw-tech";
+  document.querySelectorAll(".fw-subpage").forEach(el => {
+    el.classList.toggle("hidden", el.id !== "fw-page-" + activeFrameworkSubpage);
+  });
+  document.querySelectorAll(".rail-sub-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.fwSub === activeFrameworkSubpage);
+  });
 }
 
 function renderVerifyModal() {
@@ -1424,30 +2064,49 @@ function renderVerifyModal() {
   const uObj = curUser();
 
   let html = '<div class="stat-box" style="margin-bottom:12px;">' +
-    '<div><strong>پنل فعال (' + uName + '):</strong> ' +
+    '<div><strong>حساب فعال (' + uName + '):</strong> ' +
     (uObj.verified ? '<span class="badge badge-ok">تاییدشده</span>' : '<span class="badge badge-viol">در انتظار تایید</span>') +
-    (isAdminUser() ? ' <span class="badge badge-prop">مدیر کل (Admin)</span>' : '') + '</div>' +
+    (isAdminUser() ? ' <span class="badge badge-prop">ادمین</span>' : '') + '</div>' +
     '</div>';
 
   if (!isAdminUser()) {
-    html += '<p style="font-size:13px; color:var(--warning);">دسترسی تایید پنل‌های جدید فقط برای حساب ادمین (admin) فعال است.</p>';
+    html += '<p style="font-size:12.5px; color:var(--warning);">مدیریت کاربران، تایید پنل‌ها و صدور کد بازیابی رمز فقط برای ادمین فعال است.</p>';
     body.innerHTML = html;
     return;
   }
 
   if (!state.pendingVerifications.length) {
-    html += '<p style="font-size:13px; color:var(--muted);">هیچ درخواست پنل جدیدی در انتظار تایید ادمین نیست.</p>';
+    html += '<p style="font-size:12.5px; color:var(--muted);">هیچ درخواست ساخت پنل جدیدی در انتظار تایید نیست.</p>';
   } else {
-    html += '<div style="margin-bottom:8px; font-weight:bold; font-size:13px;">درخواست‌های ساخت پنل در انتظار تایید ادمین:</div>';
+    html += '<div style="margin-bottom:8px; font-weight:700; font-size:13px;">درخواست‌های ساخت پنل در انتظار تایید:</div>';
     state.pendingVerifications.forEach((item, idx) => {
       html += '<div class="stat-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
-        '<div style="font-size:12.5px;"><strong>' + item.username + '</strong> — استراتژی: ' + item.strategy + '</div>' +
+        '<div style="font-size:12px;"><strong>' + item.username + '</strong> — استراتژی: ' + item.strategy + '</div>' +
         '<div style="display:flex; gap:6px;">' +
-        '<button type="button" class="btn btn-sm btn-success" data-approve-idx="' + idx + '">تایید توسط ادمین</button>' +
+        '<button type="button" class="btn btn-sm btn-success" data-approve-idx="' + idx + '">تایید</button>' +
         '<button type="button" class="btn btn-sm btn-danger" data-reject-idx="' + idx + '">رد</button>' +
         '</div></div>';
     });
   }
+
+  html += '<div class="sub-box" style="margin-top:14px;"><h4 class="sub-title">مدیریت اکانت‌ها و صدور کد بازیابی رمز عبور</h4>';
+  Object.keys(state.users).forEach(uname => {
+    const u = state.users[uname];
+    html += '<div class="stat-box" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
+      '<div style="font-size:12px;">' +
+      '<strong>' + uname + '</strong> ' +
+      (u.isAdmin ? '<span class="badge badge-prop">ادمین</span>' : '') +
+      (u.verified ? ' <span class="badge badge-ok">فعال</span>' : ' <span class="badge badge-viol">غیرفعال</span>') +
+      (u.resetCode ? ' <span class="badge badge-be">کد بازیابی: ' + u.resetCode + '</span>' : '') +
+      '</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '<button type="button" class="btn btn-sm btn-success" data-gen-code="' + uname + '">صدور کد رمز</button>' +
+      (uname !== "admin" ? '<button type="button" class="btn btn-sm" data-toggle-verify="' + uname + '">' + (u.verified ? "تعلیق" : "تایید") + '</button>' : '') +
+      (uname !== "admin" ? '<button type="button" class="btn btn-sm btn-danger" data-del-user="' + uname + '">حذف</button>' : '') +
+      '</div></div>';
+  });
+  html += '</div>';
+
   body.innerHTML = html;
 
   body.querySelectorAll("[data-approve-idx]").forEach(btn => {
@@ -1460,7 +2119,7 @@ function renderVerifyModal() {
       saveState();
       renderHeaderAndAccounts();
       renderVerifyModal();
-      showToast("پنل " + target.username + " توسط ادمین تایید شد.");
+      showToast("پنل " + target.username + " تایید شد.");
     });
   });
 
@@ -1468,12 +2127,46 @@ function renderVerifyModal() {
     btn.addEventListener("click", () => {
       const idx = parseInt(btn.dataset.rejectIdx, 10);
       const target = state.pendingVerifications[idx];
-      if (target && state.users[target.username]) delete state.users[target.username];
+      if (target && state.users[target.username] && target.username !== "admin") delete state.users[target.username];
       state.pendingVerifications.splice(idx, 1);
       saveState();
       renderHeaderAndAccounts();
       renderVerifyModal();
       showToast("درخواست رد و حذف شد.");
+    });
+  });
+
+  body.querySelectorAll("[data-gen-code]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const targetU = btn.dataset.genCode;
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      state.users[targetU].resetCode = code;
+      saveState();
+      renderVerifyModal();
+      showToast("کد بازیابی برای " + targetU + ": " + code);
+    });
+  });
+
+  body.querySelectorAll("[data-toggle-verify]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const targetU = btn.dataset.toggleVerify;
+      state.users[targetU].verified = !state.users[targetU].verified;
+      saveState();
+      renderVerifyModal();
+      showToast("وضعیت اکانت " + targetU + " تغییر کرد.");
+    });
+  });
+
+  body.querySelectorAll("[data-del-user]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const targetU = btn.dataset.delUser;
+      if (targetU === "admin") return;
+      delete state.users[targetU];
+      state.pendingVerifications = state.pendingVerifications.filter(x => x.username !== targetU);
+      saveState();
+      renderHeaderAndAccounts();
+      renderVerifyModal();
+      showToast("اکانت " + targetU + " حذف شد.");
     });
   });
 }
@@ -1483,7 +2176,7 @@ function renderHeaderAndAccounts() {
   const acc = curAccount();
   document.getElementById("currentUserDisplay").textContent = state.sessionUser;
   document.getElementById("currentStrategyDisplay").textContent = d.strategyName;
-  document.getElementById("panelTitleDisplay").textContent = d.settings.panelName;
+  document.getElementById("panelTitleDisplay").textContent = d.settings.panelName || "سامانه ثبت ژورنال های معاملاتی پیشرفته";
   document.getElementById("topHeaderBar").style.background = d.settings.headerColor || "#020617";
   document.getElementById("pendingCount").textContent = state.pendingVerifications.length;
 
@@ -1493,8 +2186,7 @@ function renderHeaderAndAccounts() {
   if (tBadge) tBadge.textContent = accLabel;
   if (aBadge) aBadge.textContent = accLabel;
 
-  const verifyBtn = document.getElementById("btnVerifyPanelTop");
-  verifyBtn.classList.toggle("hidden", !isAdminUser());
+  document.getElementById("btnVerifyPanelTop").classList.toggle("hidden", !isAdminUser());
 
   const logoBox = document.getElementById("brandLogoBox");
   if (d.settings.logoDataUrl) {
@@ -1506,11 +2198,16 @@ function renderHeaderAndAccounts() {
   const accList = document.getElementById("accountsList");
   accList.innerHTML = "";
   d.accounts.forEach(a => {
+    const fin = getAccountFinancialSummary(a);
+    const pctSign = fin.pnlPct >= 0 ? "+" : "";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "acc-pill" + (a.id === d.activeAccountId ? " active" : "");
-    btn.textContent = a.name + " (" + (a.kind === "real" ? "ریل" : "پراپ") + ")";
+    btn.innerHTML =
+      '<span>' + a.name + '</span>' +
+      '<span style="font-size:11px; opacity:0.9;">$' + fin.liveBalance.toFixed(0) + ' (' + pctSign + fin.pnlPct.toFixed(1) + '%)</span>';
     btn.addEventListener("click", () => {
+      touchDeviceSession();
       d.activeAccountId = a.id;
       saveState();
       renderAll();
@@ -1540,10 +2237,13 @@ function renderFilters() {
     accountType: "نوع حساب",
     setup: "ستاپ",
     stopType: "نوع استاپ",
+    decisionLevel: "ناحیه تصمیم",
+    biasMomentum: "جهت مارکت و مومنتوم",
     outcome: "نتیجه (تارگت/حدضرر/ریسک‌فری)",
     emotion: "احساسات (قبل / حین / بعد)",
     violation: "وضعیت حد ضرر روزانه",
-    lotViolation: "تخطی از حجم ورود (ریسک مجاز معامله)"
+    lotViolation: "تخطی از حجم ورود",
+    customTag: "ستون‌های تگ‌دار"
   };
 
   let activeCount = 0;
@@ -1558,7 +2258,10 @@ function renderFilters() {
       activeCount++;
     }
 
-    const isActiveCond = f === "dateRange" ? ((d.filterValues.dateFrom || "") !== "" || (d.filterValues.dateTo || "") !== "") : (f === "week" ? (curVal !== "" && curVal !== "all") : (curVal !== ""));
+    const isActiveCond = f === "dateRange"
+      ? ((d.filterValues.dateFrom || "") !== "" || (d.filterValues.dateTo || "") !== "")
+      : (f === "week" ? (curVal !== "" && curVal !== "all") : (curVal !== ""));
+
     const box = document.createElement("div");
     box.className = "filter-pill-card" + (isActiveCond ? " has-value" : "");
     let controlHtml = "";
@@ -1582,10 +2285,9 @@ function renderFilters() {
     } else if (f === "dateRange") {
       const df = d.filterValues.dateFrom || "";
       const dt = d.filterValues.dateTo || "";
-      controlHtml =
-        '<div style="display:flex; flex-direction:column; gap:4px;">' +
-        '<input type="date" value="' + df + '" data-fv="dateFrom" title="از تاریخ">' +
-        '<input type="date" value="' + dt + '" data-fv="dateTo" title="تا تاریخ">' +
+      controlHtml = '<div style="display:flex; flex-direction:column; gap:4px;">' +
+        '<input type="date" value="' + df + '" data-fv="dateFrom">' +
+        '<input type="date" value="' + dt + '" data-fv="dateTo">' +
         '</div>';
     } else if (f === "week") {
       const currentWeekKey = getIsoWeekKey(new Date().toISOString().slice(0, 10));
@@ -1595,12 +2297,11 @@ function renderFilters() {
         if (wk) weekSet.add(wk);
       });
       if (currentWeekKey) weekSet.add(currentWeekKey);
-      if (curVal && curVal !== "all" && curVal !== "current") weekSet.add(curVal);
       const weeksArr = Array.from(weekSet).sort().reverse();
       controlHtml = '<select data-fv="week">' +
         '<option value="all"' + (!curVal || curVal === "all" ? " selected" : "") + '>همه هفته‌ها</option>' +
         '<option value="current"' + (curVal === "current" ? " selected" : "") + '>هفته جاری (' + currentWeekKey + ')</option>' +
-        weeksArr.map(w => '<option value="' + w + '"' + (curVal === w ? " selected" : "") + '>هفته ' + w + (w === currentWeekKey ? " (جاری)" : "") + '</option>').join("") +
+        weeksArr.map(w => '<option value="' + w + '"' + (curVal === w ? " selected" : "") + '>هفته ' + w + '</option>').join("") +
         '</select>';
     } else if (f === "symbol") {
       controlHtml = '<select data-fv="symbol"><option value="">همه نمادها</option>' +
@@ -1618,11 +2319,24 @@ function renderFilters() {
       controlHtml = '<select data-fv="stopType"><option value="">همه انواع استاپ</option>' +
         (d.settings.stopTypes || []).map(st => '<option value="' + st + '"' + (curVal === st ? " selected" : "") + '>' + st + '</option>').join("") +
         '</select>';
+    } else if (f === "decisionLevel") {
+      controlHtml = '<select data-fv="decisionLevel"><option value="">همه نواحی تصمیم</option>' +
+        (d.settings.decisionLevels || []).map(lvl => '<option value="' + lvl + '"' + (curVal === lvl ? " selected" : "") + '>' + lvl + '</option>').join("") +
+        '</select>';
+    } else if (f === "biasMomentum") {
+      controlHtml = '<select data-fv="biasMomentum"><option value="">همه حالت‌ها</option>' +
+        '<option value="Bullish"' + (curVal === "Bullish" ? " selected" : "") + '>جهت Bullish</option>' +
+        '<option value="Bearish"' + (curVal === "Bearish" ? " selected" : "") + '>جهت Bearish</option>' +
+        '<option value="Range"' + (curVal === "Range" ? " selected" : "") + '>جهت Range</option>' +
+        '<option value="Strong"' + (curVal === "Strong" ? " selected" : "") + '>مومنتوم Strong</option>' +
+        '<option value="Moderate"' + (curVal === "Moderate" ? " selected" : "") + '>مومنتوم Moderate</option>' +
+        '<option value="Weak / Divergence"' + (curVal === "Weak / Divergence" ? " selected" : "") + '>مومنتوم Weak / Divergence</option>' +
+        '</select>';
     } else if (f === "outcome") {
       controlHtml = '<select data-fv="outcome"><option value="">همه نتایج</option>' +
         '<option value="target"' + (curVal === "target" ? " selected" : "") + '>تارگت (مثبت)</option>' +
         '<option value="stoploss"' + (curVal === "stoploss" ? " selected" : "") + '>حد ضرر (منفی)</option>' +
-        '<option value="breakeven"' + (curVal === "breakeven" ? " selected" : "") + '>ریسک فری (زیر ۰.۰۵٪)</option></select>';
+        '<option value="breakeven"' + (curVal === "breakeven" ? " selected" : "") + '>ریسک فری</option></select>';
     } else if (f === "emotion") {
       const emoOptions = [
         "آرام و متمرکز", "با اعتمادبه‌نفس", "مضطرب / استرس", "عجول / FOMO",
@@ -1641,14 +2355,19 @@ function renderFilters() {
     } else if (f === "lotViolation") {
       const allowedRiskPct = parseFloat(d.settings.riskPercent) || 0.5;
       controlHtml = '<select data-fv="lotViolation">' +
-        '<option value="">همه معاملات (سقف مجاز: ' + allowedRiskPct + '%)</option>' +
-        '<option value="violated"' + (curVal === "violated" ? " selected" : "") + '>تخطی از حجم مجاز (ریسک > ' + allowedRiskPct + '%)</option>' +
-        '<option value="ok"' + (curVal === "ok" ? " selected" : "") + '>حجم مجاز (ریسک ≤ ' + allowedRiskPct + '%)</option>' +
+        '<option value="">همه معاملات (' + allowedRiskPct + '%)</option>' +
+        '<option value="violated"' + (curVal === "violated" ? " selected" : "") + '>تخطی از حجم مجاز</option>' +
+        '<option value="ok"' + (curVal === "ok" ? " selected" : "") + '>حجم مجاز</option></select>';
+    } else if (f === "customTag") {
+      const allOpts = [];
+      d.tagColumns.forEach(col => col.options.forEach(o => allOpts.push(col.name + ": " + o)));
+      controlHtml = '<select data-fv="customTag"><option value="">همه تگ‌ها</option>' +
+        allOpts.map(opt => '<option value="' + opt + '"' + (curVal === opt ? " selected" : "") + '>' + opt + '</option>').join("") +
         '</select>';
     }
 
     box.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">' +
-      '<span style="font-size:11.5px; font-weight:bold; color:var(--text);">' + (labels[f] || f) + '</span>' +
+      '<span style="font-size:11.5px; font-weight:700; color:var(--text);">' + (labels[f] || f) + '</span>' +
       '<button type="button" class="btn btn-sm btn-danger" style="padding:1px 6px;" data-rm-filter="' + f + '">×</button>' +
       '</div>' + controlHtml;
     container.appendChild(box);
@@ -1661,6 +2380,7 @@ function renderFilters() {
 
   container.querySelectorAll("[data-fv]").forEach(el => {
     const applyLive = () => {
+      touchDeviceSession();
       d.filterValues[el.dataset.fv] = el.value.trim();
       saveState();
       renderFilters();
@@ -1668,11 +2388,6 @@ function renderFilters() {
       renderAnalytics();
     };
     el.addEventListener("change", applyLive);
-    if (el.tagName === "INPUT") {
-      el.addEventListener("keyup", (e) => {
-        if (e.key === "Enter") applyLive();
-      });
-    }
   });
 
   container.querySelectorAll("[data-rm-filter]").forEach(btn => {
@@ -1691,12 +2406,17 @@ function renderFilters() {
 
 function renderTradeFormExtras() {
   const d = curData();
-
   const symSel = document.getElementById("trSymbol");
   symSel.innerHTML = (d.settings.symbols || []).map(s => '<option value="' + s + '">' + s + '</option>').join("");
 
   const setupSel = document.getElementById("trSetup");
   setupSel.innerHTML = (d.settings.setups || []).map(s => '<option value="' + s + '">' + s + '</option>').join("");
+
+  const decSel = document.getElementById("trDecisionLevel");
+  if (decSel) {
+    decSel.innerHTML = '<option value="">-- انتخاب ناحیه تصمیم --</option>' +
+      (d.settings.decisionLevels || []).map(lvl => '<option value="' + lvl + '">' + lvl + '</option>').join("");
+  }
 
   const stopSel = document.getElementById("trStopType");
   const prices = d.settings.stopTypePrices || {};
@@ -1779,7 +2499,12 @@ function parseStatementLinesToTrades(rawText, fileName) {
         side: /^sell$/i.test(sideCell) ? "Sell" : "Buy",
         lot,
         entry,
+        stopLoss: 0,
+        takeProfit: 0,
         exit,
+        decisionLevel: "",
+        marketBias: "Bullish",
+        momentum: "Moderate",
         pnl,
         riskPct: defaultRisk,
         setup: defaultSetup,
@@ -1794,17 +2519,18 @@ function parseStatementLinesToTrades(rawText, fileName) {
   lines.forEach((line, idx) => {
     const parts = line.split(/[,\t;|]+/).map(x => x.trim());
     if (parts.length < 4) return;
-    const dateMatch = parts[0].match(/(\d{4})[.\-\/](\d{2})[.\-\/](\d{2})/);
+    const dateMatch = parts[0].match(/(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
     if (!dateMatch) return;
-    const dateStr = dateMatch[1] + "-" + dateMatch[2] + "-" + dateMatch[3];
+    const dateStr = normalizeToIsoDate(parts[0]);
     const timeStr = (parts[1] && /\d{1,2}:\d{2}/.test(parts[1])) ? parts[1].slice(0, 5) : "00:00";
     const symbol = parts[2] || "NDXUSD.x";
     ensureSymbolOption(symbol);
     const side = /sell/i.test(parts[3]) ? "Sell" : "Buy";
     const lot = parseFloat(parts[4]) || 0;
     const entry = parseFloat(parts[5]) || 0;
-    const exit = parseFloat(parts[6]) || 0;
-    const pnl = parseFloat(parts[7]) || 0;
+    const sl = parseFloat(parts[6]) || 0;
+    const tp = parseFloat(parts[7]) || 0;
+    const exit = parseFloat(parts[8]) || parseFloat(parts[6]) || 0;
 
     imported.push({
       id: "tr-" + acc.id + "-" + Date.now() + "-" + idx,
@@ -1817,11 +2543,15 @@ function parseStatementLinesToTrades(rawText, fileName) {
       side,
       lot,
       entry,
+      stopLoss: sl,
+      takeProfit: tp,
       exit,
-      pnl,
+      decisionLevel: parts[9] || "",
+      marketBias: parts[10] || "Bullish",
+      momentum: parts[11] || "Moderate",
       riskPct: defaultRisk,
-      setup: parts[8] || defaultSetup,
-      stopType: parts[9] || "",
+      setup: parts[12] || defaultSetup,
+      stopType: parts[13] || "",
       tags: {}
     });
   });
@@ -1829,7 +2559,77 @@ function parseStatementLinesToTrades(rawText, fileName) {
   return imported;
 }
 
-function handleStatementFileUpload() {
+function parseExcelWorkbookToRows(arrayBuffer) {
+  if (typeof XLSX === "undefined") return null;
+  const wb = XLSX.read(arrayBuffer, { type: "array" });
+  const firstSheet = wb.SheetNames[0];
+  if (!firstSheet) return [];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, defval: "" });
+  const lines = rows
+    .map(r => r.map(cell => String(cell ?? "").trim()).filter((v, i) => i < 14))
+    .filter(r => r.some(Boolean))
+    .map(r => r.join(", "));
+  return parseStatementLinesToTrades(lines.join("\n"), "workbook.xlsx");
+}
+
+function renderDraftStatementTable() {
+  const box = document.getElementById("excelDraftEditorBox");
+  const tbody = document.getElementById("draftTradesBody");
+  if (!draftStatementRows.length) {
+    box.classList.add("hidden");
+    tbody.innerHTML = "";
+    return;
+  }
+  const d = curData();
+  const levels = d.settings.decisionLevels || [];
+  box.classList.remove("hidden");
+  tbody.innerHTML = "";
+  draftStatementRows.forEach((row, idx) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><input type="text" data-drow="' + idx + '" data-dfield="date" value="' + row.date + '" style="min-width:95px;"></td>' +
+      '<td><input type="text" data-drow="' + idx + '" data-dfield="time" value="' + row.time + '" style="min-width:65px;"></td>' +
+      '<td><input type="text" data-drow="' + idx + '" data-dfield="symbol" value="' + row.symbol + '" style="min-width:95px;"></td>' +
+      '<td><select data-drow="' + idx + '" data-dfield="side" style="min-width:75px;"><option value="Buy"' + (row.side === "Buy" ? " selected" : "") + '>Buy</option><option value="Sell"' + (row.side === "Sell" ? " selected" : "") + '>Sell</option></select></td>' +
+      '<td><input type="number" step="0.01" data-drow="' + idx + '" data-dfield="lot" value="' + row.lot + '" style="min-width:70px;"></td>' +
+      '<td><input type="number" step="any" data-drow="' + idx + '" data-dfield="entry" value="' + row.entry + '" style="min-width:85px;"></td>' +
+      '<td><input type="number" step="any" data-drow="' + idx + '" data-dfield="stopLoss" value="' + (row.stopLoss || 0) + '" style="min-width:85px;"></td>' +
+      '<td><input type="number" step="any" data-drow="' + idx + '" data-dfield="takeProfit" value="' + (row.takeProfit || 0) + '" style="min-width:85px;"></td>' +
+      '<td><input type="number" step="any" data-drow="' + idx + '" data-dfield="exit" value="' + row.exit + '" style="min-width:85px;"></td>' +
+      '<td><select data-drow="' + idx + '" data-dfield="decisionLevel" style="min-width:80px;"><option value="">-</option>' +
+      levels.map(l => '<option value="' + l + '"' + (row.decisionLevel === l ? " selected" : "") + '>' + l + '</option>').join("") +
+      '</select></td>' +
+      '<td><select data-drow="' + idx + '" data-dfield="marketBias" style="min-width:85px;"><option value="Bullish"' + (row.marketBias === "Bullish" ? " selected" : "") + '>Bullish</option><option value="Bearish"' + (row.marketBias === "Bearish" ? " selected" : "") + '>Bearish</option><option value="Range"' + (row.marketBias === "Range" ? " selected" : "") + '>Range</option></select></td>' +
+      '<td><select data-drow="' + idx + '" data-dfield="momentum" style="min-width:95px;"><option value="Strong"' + (row.momentum === "Strong" ? " selected" : "") + '>Strong</option><option value="Moderate"' + (row.momentum === "Moderate" ? " selected" : "") + '>Moderate</option><option value="Weak / Divergence"' + (row.momentum === "Weak / Divergence" ? " selected" : "") + '>Weak</option></select></td>' +
+      '<td><button type="button" class="btn btn-sm btn-danger" data-rm-drow="' + idx + '">×</button></td>';
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll("[data-drow]").forEach(el => {
+    el.addEventListener("change", () => {
+      const rIdx = parseInt(el.dataset.drow, 10);
+      const field = el.dataset.dfield;
+      if (!draftStatementRows[rIdx]) return;
+      if (["lot", "entry", "stopLoss", "takeProfit", "exit"].includes(field)) {
+        draftStatementRows[rIdx][field] = parseFloat(el.value) || 0;
+      } else {
+        draftStatementRows[rIdx][field] = el.value;
+        if (field === "date") {
+          draftStatementRows[rIdx].isoDate = normalizeToIsoDate(el.value);
+        }
+      }
+    });
+  });
+
+  tbody.querySelectorAll("[data-rm-drow]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      draftStatementRows.splice(parseInt(btn.dataset.rmDrow, 10), 1);
+      renderDraftStatementTable();
+    });
+  });
+}
+
+function handlePreviewStatementFile() {
   const input = document.getElementById("statementFileUpload");
   const statusEl = document.getElementById("uploadStatementStatus");
   const file = input.files && input.files[0];
@@ -1837,24 +2637,71 @@ function handleStatementFileUpload() {
     showToast("ابتدا فایل استیتمنت را انتخاب کنید.");
     return;
   }
+  const isExcel = /\.(xlsx|xls)$/i.test(file.name);
   const reader = new FileReader();
+
   reader.onload = () => {
-    const text = String(reader.result || "");
-    const parsedTrades = parseStatementLinesToTrades(text, file.name);
-    if (!parsedTrades.length) {
+    let parsed = [];
+    if (isExcel) {
+      if (typeof XLSX === "undefined") {
+        statusEl.textContent = "کتابخانه اکسل در دسترس نیست؛ فایل را با فرمت CSV یا HTML آپلود کنید.";
+        showToast("خواندن اکسل نیازمند اتصال به کتابخانه یا فرمت CSV/HTML است.");
+        return;
+      }
+      parsed = parseExcelWorkbookToRows(reader.result) || [];
+    } else {
+      parsed = parseStatementLinesToTrades(String(reader.result || ""), file.name);
+    }
+
+    if (!parsed.length) {
       statusEl.textContent = "ردیف معامله معتبری در فایل یافت نشد.";
       showToast("معامله‌ای از فایل استخراج نشد.");
       return;
     }
-    const d = curData();
-    d.trades.push(...parsedTrades);
-    saveState();
-    input.value = "";
-    statusEl.textContent = parsedTrades.length + " معامله در حساب فعال وارد شد.";
-    renderAll();
-    showToast(parsedTrades.length + " معامله در حساب فعال ثبت شد.");
+
+    draftStatementRows = parsed;
+    statusEl.textContent = parsed.length + " ردیف در جدول پیش‌نمایش آماده ویرایش است.";
+    renderDraftStatementTable();
+    showToast(parsed.length + " ردیف برای ویرایش و ثبت بارگذاری شد.");
   };
-  reader.readAsText(file);
+
+  if (isExcel) reader.readAsArrayBuffer(file);
+  else reader.readAsText(file);
+}
+
+function commitDraftTrades() {
+  if (!draftStatementRows.length) return;
+  const d = curData();
+  const acc = curAccount();
+  if (!acc) return;
+  const baseBalance = parseFloat(acc.balance) || 1000;
+
+  const finalized = draftStatementRows.map((row, i) => {
+    ensureSymbolOption(row.symbol);
+    const iso = normalizeToIsoDate(row.date);
+    const item = {
+      ...row,
+      id: "tr-" + acc.id + "-" + Date.now() + "-" + i,
+      accountId: acc.id,
+      accountKind: acc.kind,
+      date: formatMtDate(iso),
+      isoDate: iso
+    };
+    const m = calculateTradeMetrics(item, baseBalance);
+    item.pnl = +m.pnlDollar.toFixed(2);
+    item.pnlPips = +m.pnlPips.toFixed(2);
+    item.riskPct = +m.riskPct.toFixed(2);
+    return item;
+  });
+
+  d.trades.push(...finalized);
+  draftStatementRows = [];
+  document.getElementById("statementFileUpload").value = "";
+  document.getElementById("uploadStatementStatus").textContent = finalized.length + " معامله ثبت نهایی شد.";
+  renderDraftStatementTable();
+  saveState();
+  renderAll();
+  showToast(finalized.length + " معامله در جدول ثبت شد.");
 }
 
 function parseStatementText() {
@@ -1864,10 +2711,9 @@ function parseStatementText() {
   if (lines.length > 1) {
     const bulk = parseStatementLinesToTrades(raw, "paste.csv");
     if (bulk.length) {
-      curData().trades.push(...bulk);
-      saveState();
-      renderAll();
-      showToast(bulk.length + " معامله در حساب فعال ثبت شد.");
+      draftStatementRows = bulk;
+      renderDraftStatementTable();
+      showToast(bulk.length + " ردیف در جدول پیش‌نمایش برای ویرایش قرار گرفت.");
       return;
     }
   }
@@ -1886,8 +2732,9 @@ function parseStatementText() {
   if (parts[3]) document.getElementById("trSide").value = /sell/i.test(parts[3]) ? "Sell" : "Buy";
   if (parts[4]) document.getElementById("trLot").value = parts[4];
   if (parts[5]) document.getElementById("trEntry").value = parts[5];
-  if (parts[6]) document.getElementById("trExit").value = parts[6];
-  if (parts[7] && !isNaN(parseFloat(parts[7]))) document.getElementById("trStopLoss").value = parts[7];
+  if (parts[6] && !isNaN(parseFloat(parts[6]))) document.getElementById("trStopLoss").value = parts[6];
+  if (parts[7] && !isNaN(parseFloat(parts[7]))) document.getElementById("trTakeProfit").value = parts[7];
+  if (parts[8] && !isNaN(parseFloat(parts[8]))) document.getElementById("trExit").value = parts[8];
   updateLiveTradeCalcPreview();
   showToast("اطلاعات استیتمنت در فرم قرار گرفت.");
 }
@@ -1903,24 +2750,28 @@ function updateLiveTradeCalcPreview() {
     lot: parseFloat(document.getElementById("trLot").value) || 0,
     entry: parseFloat(document.getElementById("trEntry").value) || 0,
     stopLoss: parseFloat(document.getElementById("trStopLoss").value) || 0,
+    takeProfit: parseFloat(document.getElementById("trTakeProfit").value) || 0,
     exit: parseFloat(document.getElementById("trExit").value) || 0
   };
   if (draft.entry <= 0 || draft.exit <= 0 || draft.lot <= 0) {
-    previewEl.innerHTML = 'محاسبه خودکار: با وارد کردن <b>قیمت ورود</b>، <b>قیمت خروج</b>، <b>قیمت حد ضرر</b> و <b>حجم</b>، سود/زیان (پیپ و دلار)، درصد ریسک و نتیجه معامله به‌صورت خودکار محاسبه می‌شود.';
+    previewEl.innerHTML = 'محاسبه خودکار: با وارد کردن <b>قیمت ورود</b>، <b>قیمت خروج</b>، <b>حد ضرر</b>، <b>TP</b> و <b>حجم</b>، سود/زیان، درصد ریسک و نسبت R:R به‌صورت خودکار محاسبه می‌شود.';
     return;
   }
   const m = calculateTradeMetrics(draft, baseBalance);
   const sign = m.pnlDollar >= 0 ? "+" : "";
   previewEl.innerHTML =
-    '<strong>محاسبه خودکار لحظه‌ای:</strong> ' +
-    'سود/زیان پیپ: <b>' + sign + m.pnlPips.toFixed(1) + ' پیپ</b> | ' +
-    'سود/زیان دلاری: <b>' + sign + '$' + m.pnlDollar.toFixed(2) + ' (' + sign + m.pnlPct.toFixed(2) + '%)</b> | ' +
-    'میزان ریسک: <b>' + m.riskPct.toFixed(2) + '%</b> | ' +
-    'نسبت R/R: <b>' + (m.rrRatio >= 0 ? "+" : "") + m.rrRatio.toFixed(2) + 'R</b> | ' +
-    'نتیجه: <b>' + m.outcomeLabel + '</b>';
+    '<strong>محاسبه خودکار:</strong> ' +
+    'پیپ: <b>' + sign + m.pnlPips.toFixed(1) + '</b> | ' +
+    'سود/زیان: <b>' + sign + '$' + m.pnlDollar.toFixed(2) + ' (' + sign + m.pnlPct.toFixed(2) + '%)</b> | ' +
+    'ریسک: <b>' + m.riskPct.toFixed(2) + '%</b> | ' +
+    'R:R واقعی: <b>' + (m.rrRatio >= 0 ? "+" : "") + m.rrRatio.toFixed(2) + 'R</b>' +
+    (m.plannedRr > 0 ? ' | R:R هدف (TP): <b>' + m.plannedRr.toFixed(2) + 'R</b>' : '') +
+    ' | نتیجه: <b>' + m.outcomeLabel + '</b>';
 }
 
 function saveTrade() {
+  touchDeviceSession();
+  if (!state.sessionUser) return;
   const d = curData();
   const acc = curAccount();
   if (!acc) return showToast("ابتدا یک حساب تعریف کنید.");
@@ -1929,6 +2780,7 @@ function saveTrade() {
   const exit = parseFloat(document.getElementById("trExit").value) || 0;
   const lot = parseFloat(document.getElementById("trLot").value) || 0;
   const stopLoss = parseFloat(document.getElementById("trStopLoss").value) || 0;
+  const takeProfit = parseFloat(document.getElementById("trTakeProfit").value) || 0;
 
   if (entry <= 0 || exit <= 0 || lot <= 0) {
     return showToast("قیمت ورود، قیمت خروج و حجم معامله را معتبر وارد کنید.");
@@ -1958,7 +2810,11 @@ function saveTrade() {
     lot,
     entry,
     stopLoss,
+    takeProfit,
     exit,
+    decisionLevel: document.getElementById("trDecisionLevel").value,
+    marketBias: document.getElementById("trMarketBias").value,
+    momentum: document.getElementById("trMomentum").value,
     setup: document.getElementById("trSetup").value,
     stopType: document.getElementById("trStopType").value,
     emoBefore: document.getElementById("trEmoBefore").value,
@@ -1973,17 +2829,18 @@ function saveTrade() {
   draftTrade.riskPct = +metrics.riskPct.toFixed(2);
 
   d.trades.push(draftTrade);
-
   saveState();
   renderAll();
-  showToast("معامله ثبت شد | نتیجه: " + metrics.outcomeLabel + " (" + (metrics.pnlDollar >= 0 ? "+" : "") + "$" + metrics.pnlDollar.toFixed(2) + ")");
+  showToast("معامله ثبت شد (" + metrics.outcomeLabel + ").");
 }
 
 function clearTradeForm() {
   document.getElementById("trLot").value = "";
   document.getElementById("trEntry").value = "";
   document.getElementById("trStopLoss").value = "";
+  document.getElementById("trTakeProfit").value = "";
   document.getElementById("trExit").value = "";
+  document.getElementById("trDecisionLevel").value = "";
   document.getElementById("trStopType").value = "";
   document.getElementById("statementPasteBox").value = "";
   updateLiveTradeCalcPreview();
@@ -2032,53 +2889,32 @@ function getFilteredTrades() {
     const dateParts = iso.split("-");
     const metrics = calculateTradeMetrics(t, baseBalance);
 
-    if (fv.year) {
-      const targetYear = toEnglishDigits(fv.year).trim();
-      const tradeYear = toEnglishDigits(dateParts[0] || "").trim();
-      if (targetYear && tradeYear !== targetYear) return false;
-    }
-    if (fv.month) {
-      const m = toEnglishDigits(dateParts[1] || "").padStart(2, "0");
-      const targetM = toEnglishDigits(fv.month).padStart(2, "0");
-      if (m !== targetM) return false;
-    }
-    if (fv.dateFrom) {
-      const fromIso = normalizeToIsoDate(fv.dateFrom);
-      if (iso < fromIso) return false;
-    }
-    if (fv.dateTo) {
-      const toIso = normalizeToIsoDate(fv.dateTo);
-      if (iso > toIso) return false;
-    }
+    if (fv.year && toEnglishDigits(dateParts[0] || "").trim() !== toEnglishDigits(fv.year).trim()) return false;
+    if (fv.month && toEnglishDigits(dateParts[1] || "").padStart(2, "0") !== toEnglishDigits(fv.month).padStart(2, "0")) return false;
+    if (fv.dateFrom && iso < normalizeToIsoDate(fv.dateFrom)) return false;
+    if (fv.dateTo && iso > normalizeToIsoDate(fv.dateTo)) return false;
     if (fv.week && fv.week !== "all") {
-      const wVal = fv.week.trim();
       const tradeWeek = getIsoWeekKey(iso);
-      if (wVal === "current") {
-        const curWk = getIsoWeekKey(new Date().toISOString().slice(0, 10));
-        if (tradeWeek !== curWk) return false;
-      } else if (wVal.includes("-W")) {
-        if (tradeWeek !== wVal) return false;
-      } else {
-        const refIso = normalizeToIsoDate(wVal);
-        if (tradeWeek !== getIsoWeekKey(refIso)) return false;
+      if (fv.week === "current") {
+        if (tradeWeek !== getIsoWeekKey(new Date().toISOString().slice(0, 10))) return false;
+      } else if (tradeWeek !== fv.week) {
+        return false;
       }
     }
     if (fv.symbol && t.symbol !== fv.symbol) return false;
     if (fv.accountType && (t.accountKind || acc.kind) !== fv.accountType) return false;
     if (fv.setup && t.setup !== fv.setup) return false;
     if (fv.stopType && t.stopType !== fv.stopType) return false;
+    if (fv.decisionLevel && t.decisionLevel !== fv.decisionLevel) return false;
+    if (fv.biasMomentum && t.marketBias !== fv.biasMomentum && t.momentum !== fv.biasMomentum) return false;
 
     if (fv.outcome === "target" && metrics.outcomeCode !== "target") return false;
     if (fv.outcome === "stoploss" && metrics.outcomeCode !== "stoploss") return false;
     if (fv.outcome === "breakeven" && metrics.outcomeCode !== "breakeven") return false;
-    if (fv.outcome === "win" && metrics.pnlDollar <= 0) return false;
-    if (fv.outcome === "loss" && metrics.pnlDollar >= 0) return false;
 
     if (fv.emotion) {
-      const em = fv.emotion;
-      if (t.emoBefore !== em && t.emoDuring !== em && t.emoAfter !== em) return false;
+      if (t.emoBefore !== fv.emotion && t.emoDuring !== fv.emotion && t.emoAfter !== fv.emotion) return false;
     }
-
     if (fv.violation === "violated" && !violMap[iso]) return false;
     if (fv.violation === "ok" && violMap[iso]) return false;
 
@@ -2087,6 +2923,14 @@ function getFilteredTrades() {
       const isLotViolated = metrics.riskPct > (allowedRiskPct + 1e-6);
       if (fv.lotViolation === "violated" && !isLotViolated) return false;
       if (fv.lotViolation === "ok" && isLotViolated) return false;
+    }
+
+    if (fv.customTag) {
+      const matched = d.tagColumns.some(col => {
+        const val = t.tags && t.tags[col.id];
+        return val && (col.name + ": " + val) === fv.customTag;
+      });
+      if (!matched) return false;
     }
     return true;
   });
@@ -2101,19 +2945,21 @@ function renderTradesTable() {
   head.innerHTML =
     '<th>ردیف</th>' +
     '<th>تاریخ</th>' +
-    '<th style="display:none;">تاریخ استاندارد</th>' +
     '<th>ساعت</th>' +
     '<th>نماد</th>' +
     '<th>نوع</th>' +
     '<th>حجم</th>' +
     '<th>ورود</th>' +
     '<th>حد ضرر</th>' +
+    '<th>TP</th>' +
     '<th>خروج</th>' +
+    '<th>ناحیه تصمیم</th>' +
+    '<th>جهت / مومنتوم</th>' +
     '<th>سود/زیان (پیپ)</th>' +
     '<th>سود/زیان ($)</th>' +
     '<th>درصد ریسک (%)</th>' +
     '<th>سود/زیان (%)</th>' +
-    '<th>نسبت R/R</th>' +
+    '<th>نسبت R:R</th>' +
     '<th>نتیجه</th>' +
     '<th>ستاپ</th>' +
     '<th>نوع استاپ</th>' +
@@ -2127,7 +2973,7 @@ function renderTradesTable() {
   foot.innerHTML = "";
 
   if (!trades.length) {
-    const colSpan = 20 + d.tagColumns.length;
+    const colSpan = 22 + d.tagColumns.length;
     body.innerHTML = '<tr><td colspan="' + colSpan + '" style="text-align:center; color:var(--muted); padding:16px;">هیچ معامله‌ای در این حساب ثبت نشده است.</td></tr>';
     return;
   }
@@ -2162,24 +3008,26 @@ function renderTradesTable() {
     const pipsText = (m.pnlPips >= 0 ? "+" : "") + m.pnlPips.toFixed(1);
     const dollarText = (m.pnlDollar >= 0 ? "+" : "") + "$" + m.pnlDollar.toFixed(2);
     const emoText = (t.emoBefore || "-") + " / " + (t.emoDuring || "-") + " / " + (t.emoAfter || "-");
+    const biasMomText = (t.marketBias || "-") + " | " + (t.momentum || "-");
 
-    const iso = getTradeIsoDate(t);
     tr.innerHTML =
       '<td><strong>' + (index + 1) + '</strong></td>' +
-      '<td>' + formatMtDate(iso) + '</td>' +
-      '<td style="display:none;" data-iso-date="' + iso + '">' + iso + '</td>' +
+      '<td>' + formatMtDate(getTradeIsoDate(t)) + '</td>' +
       '<td>' + t.time + '</td>' +
       '<td><span class="badge badge-prop">' + (t.symbol || "-") + '</span></td>' +
       '<td>' + t.side + '</td>' +
       '<td>' + t.lot + '</td>' +
       '<td>' + t.entry + '</td>' +
       '<td>' + (t.stopLoss || "-") + '</td>' +
+      '<td>' + (t.takeProfit || "-") + '</td>' +
       '<td>' + t.exit + '</td>' +
-      '<td style="color:' + pnlColor + '; font-weight:bold;">' + pipsText + '</td>' +
-      '<td style="color:' + pnlColor + '; font-weight:bold;">' + dollarText + '</td>' +
+      '<td>' + (t.decisionLevel || "-") + '</td>' +
+      '<td style="font-size:11.5px;">' + biasMomText + '</td>' +
+      '<td style="color:' + pnlColor + '; font-weight:700;">' + pipsText + '</td>' +
+      '<td style="color:' + pnlColor + '; font-weight:700;">' + dollarText + '</td>' +
       '<td>' + m.riskPct.toFixed(2) + '%</td>' +
-      '<td style="color:' + pnlColor + '; font-weight:bold;">' + pnlPctText + '</td>' +
-      '<td style="color:' + pnlColor + '; font-weight:bold;">' + rrText + '</td>' +
+      '<td style="color:' + pnlColor + '; font-weight:700;">' + pnlPctText + '</td>' +
+      '<td style="color:' + pnlColor + '; font-weight:700;">' + rrText + '</td>' +
       '<td><span class="badge ' + badgeClass + '">' + m.outcomeLabel + '</span></td>' +
       '<td>' + (t.setup || "-") + '</td>' +
       '<td>' + (t.stopType || "-") + '</td>' +
@@ -2200,15 +3048,13 @@ function renderTradesTable() {
     '<td>تعداد: ' + count + '</td>' +
     '<td colspan="4">خلاصه کل و میانگین ستون‌ها</td>' +
     '<td>میانگین: ' + avgLot.toFixed(2) + '</td>' +
-    '<td>-</td>' +
-    '<td>-</td>' +
-    '<td>-</td>' +
-    '<td style="color:' + totalPnlColor + ';">' + (sumPips >= 0 ? "+" : "") + sumPips.toFixed(1) + ' پیپ</td>' +
+    '<td colspan="5">-</td>' +
+    '<td style="color:' + totalPnlColor + ';">' + (sumPips >= 0 ? "+" : "") + sumPips.toFixed(1) + '</td>' +
     '<td style="color:' + totalPnlColor + ';">' + (sumPnlDollar >= 0 ? "+" : "") + '$' + sumPnlDollar.toFixed(2) + '</td>' +
     '<td>میانگین: ' + avgRiskPct.toFixed(2) + '%</td>' +
     '<td style="color:' + totalPnlColor + ';">' + (sumPnlPct >= 0 ? "+" : "") + sumPnlPct.toFixed(2) + '%</td>' +
-    '<td style="color:' + totalPnlColor + ';">میانگین: ' + (avgRr >= 0 ? "+" : "") + avgRr.toFixed(2) + 'R</td>' +
-    '<td colspan="' + (5 + d.tagColumns.length) + '">تعداد کل معاملات: ' + count + '</td>' +
+    '<td style="color:' + totalPnlColor + ';">میانگین R:R: ' + (avgRr >= 0 ? "+" : "") + avgRr.toFixed(2) + 'R</td>' +
+    '<td colspan="' + (6 + d.tagColumns.length) + '">کل معاملات: ' + count + '</td>' +
     '</tr>';
 
   body.querySelectorAll("[data-del-trade]").forEach(btn => {
@@ -2264,6 +3110,63 @@ function computeDrawdownMetrics(trades, baseBalance) {
   return { maxDailyDdDollar, maxDailyDdPct, maxTotalDdDollar, maxTotalDdPct };
 }
 
+function renderPropComparison(trades, baseBalance, ddMetrics) {
+  const tbody = document.getElementById("propComparisonBody");
+  if (!tbody) return;
+  const fw = curData().framework || {};
+  const maxDailyRulePct = parseFloat(fw.propMaxDailyDdPct) || 5;
+  const maxTotalRulePct = parseFloat(fw.propMaxTotalDdPct) || 10;
+  const targetRulePct = parseFloat(fw.propProfitTargetPct) || 8;
+  const minRrRule = parseFloat(fw.propMinRr) || 1.5;
+
+  const totalPnl = trades.reduce((s, t) => s + calculateTradeMetrics(t, baseBalance).pnlDollar, 0);
+  const actualProfitPct = baseBalance > 0 ? (totalPnl / baseBalance) * 100 : 0;
+  const avgRr = trades.length
+    ? trades.reduce((s, t) => s + calculateTradeMetrics(t, baseBalance).rrRatio, 0) / trades.length
+    : 0;
+
+  const dailyOk = ddMetrics.maxDailyDdPct <= maxDailyRulePct + 1e-9;
+  const totalOk = ddMetrics.maxTotalDdPct <= maxTotalRulePct + 1e-9;
+  const targetOk = actualProfitPct >= targetRulePct - 1e-9;
+  const rrOk = avgRr >= minRrRule - 1e-9;
+
+  const rows = [
+    [
+      "حداکثر Drawdown روزانه (Max Daily DD)",
+      maxDailyRulePct.toFixed(2) + "% ($" + ((baseBalance * maxDailyRulePct) / 100).toFixed(2) + ")",
+      ddMetrics.maxDailyDdPct.toFixed(2) + "% ($" + ddMetrics.maxDailyDdDollar.toFixed(2) + ")",
+      dailyOk
+    ],
+    [
+      "حداکثر Drawdown کل (Max Total DD)",
+      maxTotalRulePct.toFixed(2) + "% ($" + ((baseBalance * maxTotalRulePct) / 100).toFixed(2) + ")",
+      ddMetrics.maxTotalDdPct.toFixed(2) + "% ($" + ddMetrics.maxTotalDdDollar.toFixed(2) + ")",
+      totalOk
+    ],
+    [
+      "تارگت سود حساب (Profit Target)",
+      targetRulePct.toFixed(2) + "% ($" + ((baseBalance * targetRulePct) / 100).toFixed(2) + ")",
+      actualProfitPct.toFixed(2) + "% ($" + totalPnl.toFixed(2) + ")",
+      targetOk
+    ],
+    [
+      "میانگین نسبت R:R معاملات",
+      minRrRule.toFixed(2) + "R",
+      avgRr.toFixed(2) + "R",
+      rrOk
+    ]
+  ];
+
+  tbody.innerHTML = rows.map(r =>
+    '<tr>' +
+    '<td><strong>' + r[0] + '</strong></td>' +
+    '<td>' + r[1] + '</td>' +
+    '<td>' + r[2] + '</td>' +
+    '<td><span class="badge ' + (r[3] ? "badge-ok" : "badge-viol") + '">' + (r[3] ? "رعایت‌شده" : "انحراف از قانون") + '</span></td>' +
+    '</tr>'
+  ).join("");
+}
+
 function drawAnalyticsCharts(trades) {
   const acc = curAccount();
   const startBal = acc ? (parseFloat(acc.balance) || 1000) : 1000;
@@ -2273,7 +3176,7 @@ function drawAnalyticsCharts(trades) {
     const dpr = window.devicePixelRatio || 1;
     const rect = eqCanvas.getBoundingClientRect();
     const w = Math.max(260, rect.width || 500);
-    const h = 240;
+    const h = 235;
     eqCanvas.width = w * dpr;
     eqCanvas.height = h * dpr;
     const ctx = eqCanvas.getContext("2d");
@@ -2316,12 +3219,7 @@ function drawAnalyticsCharts(trades) {
     }
     ctx.globalAlpha = 1;
 
-    if (points.length === 1) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "12px Tahoma";
-      ctx.textAlign = "center";
-      ctx.fillText("معامله‌ای در این حساب ثبت نشده است", w / 2, h / 2);
-    } else {
+    if (points.length > 1) {
       ctx.strokeStyle = "#0284c7";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -2332,15 +3230,6 @@ function drawAnalyticsCharts(trades) {
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
-
-      points.forEach((val, idx) => {
-        const x = padL + (plotW * idx) / (points.length - 1);
-        const y = padT + plotH - ((val - minVal) / span) * plotH;
-        ctx.fillStyle = val >= startBal ? "#22c55e" : "#ef4444";
-        ctx.beginPath();
-        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
     }
   }
 
@@ -2349,7 +3238,7 @@ function drawAnalyticsCharts(trades) {
     const dpr = window.devicePixelRatio || 1;
     const rect = barCanvas.getBoundingClientRect();
     const w = Math.max(260, rect.width || 500);
-    const h = 240;
+    const h = 235;
     barCanvas.width = w * dpr;
     barCanvas.height = h * dpr;
     const ctx = barCanvas.getContext("2d");
@@ -2362,13 +3251,7 @@ function drawAnalyticsCharts(trades) {
       map[key] = (map[key] || 0) + calculateTradeMetrics(t, startBal).pnlDollar;
     });
     const entries = Object.entries(map);
-    if (!entries.length) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "12px Tahoma";
-      ctx.textAlign = "center";
-      ctx.fillText("داده‌ای برای نمایش عملکرد ستاپ‌ها در این حساب وجود ندارد", w / 2, h / 2);
-      return;
-    }
+    if (!entries.length) return;
 
     const padL = 45, padR = 16, padT = 24, padB = 34;
     const plotW = w - padL - padR;
@@ -2376,13 +3259,6 @@ function drawAnalyticsCharts(trades) {
     const vals = entries.map(e => e[1]);
     const maxAbs = Math.max(10, ...vals.map(v => Math.abs(v)));
     const zeroY = padT + plotH / 2;
-
-    ctx.strokeStyle = "#64748b";
-    ctx.beginPath();
-    ctx.moveTo(padL, zeroY);
-    ctx.lineTo(w - padR, zeroY);
-    ctx.stroke();
-
     const slot = plotW / entries.length;
     const barW = Math.min(44, slot * 0.55);
 
@@ -2390,10 +3266,8 @@ function drawAnalyticsCharts(trades) {
       const x = padL + idx * slot + (slot - barW) / 2;
       const barH = (Math.abs(val) / maxAbs) * (plotH / 2 - 8);
       const y = val >= 0 ? zeroY - barH : zeroY;
-
       ctx.fillStyle = val >= 0 ? "#22c55e" : "#ef4444";
       ctx.fillRect(x, y, barW, Math.max(3, barH));
-
       ctx.fillStyle = "#64748b";
       ctx.font = "11px Tahoma";
       ctx.textAlign = "center";
@@ -2406,85 +3280,50 @@ function drawAnalyticsCharts(trades) {
 function generateAiAnalysis(trades, dailyRows, riskAmount, maxDailyLossAmount, ddMetrics, baseBalance) {
   const box = document.getElementById("aiAnalysisOutput");
   if (!box) return;
-
   if (!trades.length) {
-    box.innerHTML = '<strong>جمع‌بندی هوش مصنوعی:</strong> هنوز معامله‌ای برای این حساب ثبت نشده است. با ثبت معاملات یا آپلود فایل استیتمنت، تحلیل نقاط قوت، ضعف، احساسات و پایبندی به حد ضرر روزانه نمایش داده می‌شود.';
+    box.innerHTML = 'معامله‌ای برای تحلیل ثبت نشده است.';
     return;
   }
 
-  const d = curData();
+  const fw = curData().framework || {};
   const enriched = trades.map(t => ({ t, m: calculateTradeMetrics(t, baseBalance) }));
   const totalPnl = enriched.reduce((s, x) => s + x.m.pnlDollar, 0);
   const targets = enriched.filter(x => x.m.outcomeCode === "target");
-  const stopLosses = enriched.filter(x => x.m.outcomeCode === "stoploss");
-  const breakevens = enriched.filter(x => x.m.outcomeCode === "breakeven");
-  const winRate = ((targets.length / trades.length) * 100).toFixed(1);
-  const netR = enriched.reduce((s, x) => s + x.m.rrRatio, 0).toFixed(2);
+  const avgRr = enriched.reduce((s, x) => s + x.m.rrRatio, 0) / enriched.length;
 
-  const setupStats = {};
-  const stopStats = {};
-  const symbolStats = {};
-  const emoBeforeStats = {};
-  let outOfTimeCount = 0;
-  const sStart = d.settings.sessionStart || "00:00";
-  const sEnd = d.settings.sessionEnd || "23:59";
+  let biasViolations = 0;
+  let momViolations = 0;
+  const levelStats = {};
 
   enriched.forEach(({ t, m }) => {
-    const s = t.setup || "نامشخص";
-    setupStats[s] = (setupStats[s] || 0) + m.pnlDollar;
-    const st = t.stopType || "نامشخص";
-    stopStats[st] = (stopStats[st] || 0) + m.pnlDollar;
-    const sym = t.symbol || "نامشخص";
-    symbolStats[sym] = (symbolStats[sym] || 0) + m.pnlDollar;
+    const lvl = t.decisionLevel || "نامشخص";
+    if (!levelStats[lvl]) levelStats[lvl] = { pnl: 0, count: 0 };
+    levelStats[lvl].pnl += m.pnlDollar;
+    levelStats[lvl].count += 1;
 
-    if (t.emoBefore) {
-      if (!emoBeforeStats[t.emoBefore]) emoBeforeStats[t.emoBefore] = { pnl: 0, count: 0 };
-      emoBeforeStats[t.emoBefore].pnl += m.pnlDollar;
-      emoBeforeStats[t.emoBefore].count += 1;
-    }
-    if (t.time && (t.time < sStart || t.time > sEnd)) outOfTimeCount++;
+    const side = t.side || "Buy";
+    const bias = t.marketBias || "";
+    const allowedBuy = (fw.allowedBuyBias || "Bullish").split(",");
+    const allowedSell = (fw.allowedSellBias || "Bearish").split(",");
+    if (side === "Buy" && allowedBuy[0] !== "ANY" && !allowedBuy.includes(bias)) biasViolations++;
+    if (side === "Sell" && allowedSell[0] !== "ANY" && !allowedSell.includes(bias)) biasViolations++;
+
+    const mom = t.momentum || "";
+    const minMom = fw.minMomentum || "Moderate";
+    if (minMom === "Strong" && mom !== "Strong") momViolations++;
+    if (minMom === "Moderate" && mom === "Weak / Divergence") momViolations++;
   });
 
-  const sortedSetups = Object.entries(setupStats).sort((a, b) => b[1] - a[1]);
-  const bestSetup = sortedSetups[0];
-  const worstSetup = sortedSetups[sortedSetups.length - 1];
-  const sortedStops = Object.entries(stopStats).sort((a, b) => b[1] - a[1]);
-  const bestStop = sortedStops[0];
-  const bestSymbol = Object.entries(symbolStats).sort((a, b) => b[1] - a[1])[0];
-
-  const sortedEmoBefore = Object.entries(emoBeforeStats).sort((a, b) => b[1].pnl - a[1].pnl);
-  const bestEmoBefore = sortedEmoBefore[0];
-  const worstEmoBefore = sortedEmoBefore[sortedEmoBefore.length - 1];
-
-  const violDays = dailyRows.filter(r => r.violated);
-  const avgWin = targets.length ? (targets.reduce((s, x) => s + x.m.pnlDollar, 0) / targets.length).toFixed(2) : "0.00";
-  const avgLoss = stopLosses.length ? (Math.abs(stopLosses.reduce((s, x) => s + x.m.pnlDollar, 0)) / stopLosses.length).toFixed(2) : "0.00";
-
+  const bestLevel = Object.entries(levelStats).sort((a, b) => b[1].pnl - a[1].pnl)[0];
   const insights = [];
-  insights.push('<li><strong>وضعیت کلی برآیند:</strong> از مجموع <b>' + trades.length + '</b> معامله (<b>' + targets.length + ' تارگت</b>، <b>' + stopLosses.length + ' حد ضرر</b>، <b>' + breakevens.length + ' ریسک‌فری</b>)، نرخ برد <b>' + winRate + '%</b> و برآیند خالص <b>$' + totalPnl.toFixed(2) + '</b> (' + netR + 'R) است.</li>');
-  insights.push('<li><strong>نسبت میانگین تارگت به حد ضرر:</strong> میانگین سود معاملات تارگت <b>$' + avgWin + '</b> و میانگین زیان معاملات حد ضرر <b>$' + avgLoss + '</b> است.</li>');
-  if (bestSymbol) {
-    insights.push('<li><strong>برترین نماد معاملاتی:</strong> نماد <b>«' + bestSymbol[0] + '»</b> با برآیند خالص <b>$' + bestSymbol[1].toFixed(2) + '</b> بالاترین سودآوری را داشته است.</li>');
+  insights.push('<li><strong>برآیند کل و میانگین R:R:</strong> سود/زیان خالص <b>$' + totalPnl.toFixed(2) + '</b>، نرخ برد <b>' + ((targets.length / trades.length) * 100).toFixed(1) + '%</b> و میانگین R:R برابر با <b>' + avgRr.toFixed(2) + 'R</b> است.</li>');
+  if (bestLevel) {
+    insights.push('<li><strong>تحلیل ناحیه تصمیم:</strong> ناحیه <b>' + bestLevel[0] + '</b> با برآیند <b>$' + bestLevel[1].pnl.toFixed(2) + '</b> (در ' + bestLevel[1].count + ' معامله) بیشترین بازدهی را داشته است.' + (fw.decisionRules ? ' قانون ثبت‌شده: <em>' + fw.decisionRules + '</em>' : '') + '</li>');
   }
-  if (bestSetup) {
-    insights.push('<li><strong>بهترین ستاپ معاملاتی:</strong> ستاپ <b>«' + bestSetup[0] + '»</b> با برآیند <b>$' + bestSetup[1].toFixed(2) + '</b> بیشترین بازدهی را ایجاد کرده است.' +
-      (worstSetup && worstSetup[0] !== bestSetup[0] ? ' در مقابل، ستاپ <b>«' + worstSetup[0] + '»</b> (' + worstSetup[1].toFixed(2) + '$) نیاز به بازبینی شرایط ورود دارد.' : '') + '</li>');
-  }
-  if (bestEmoBefore) {
-    insights.push('<li><strong>آنالیز روانشناسی و احساسات ترید:</strong> بهترین عملکرد شما زمانی بوده که احساس قبل از ترید <b>«' + bestEmoBefore[0] + '»</b> بوده است (<b>$' + bestEmoBefore[1].pnl.toFixed(2) + '</b> در ' + bestEmoBefore[1].count + ' معامله).' +
-      (worstEmoBefore && worstEmoBefore[1].pnl < 0 ? ' بیشترین ضرر زمانی رخ داده که با حالت <b>«' + worstEmoBefore[0] + '»</b> وارد معامله شده‌اید (<b>$' + worstEmoBefore[1].pnl.toFixed(2) + '</b>).' : '') + '</li>');
-  }
-  if (bestStop) {
-    insights.push('<li><strong>تحلیل نوع استاپ:</strong> بهترین عملکرد در مدیریت حد ضرر مربوط به نوع استاپ <b>«' + bestStop[0] + '»</b> با نتیجه <b>$' + bestStop[1].toFixed(2) + '</b> بوده است.</li>');
-  }
-  insights.push('<li><strong>بررسی Drawdown و تایم مجاز:</strong> حداکثر Drawdown کل <b>$' + ddMetrics.maxTotalDdDollar.toFixed(2) + ' (' + ddMetrics.maxTotalDdPct.toFixed(2) + '%)</b> و تعداد معاملات خارج از تایم مجاز (' + sStart + ' تا ' + sEnd + ') برابر با <b>' + outOfTimeCount + '</b> معامله بوده است.</li>');
-  if (violDays.length > 0) {
-    insights.push('<li style="color:var(--danger);"><strong>هشدار مدیریت ریسک روزانه:</strong> در <b>' + violDays.length + ' روز</b> از سقف ضرر مجاز روزانه ($' + maxDailyLossAmount.toFixed(2) + ') عبور کرده‌اید.</li>');
-  } else {
-    insights.push('<li style="color:var(--success);"><strong>انضباط ریسک روزانه:</strong> در تمام روزهای معاملاتی سقف ضرر روزانه ($' + maxDailyLossAmount.toFixed(2) + ') کاملاً رعایت شده است.</li>');
-  }
+  insights.push('<li><strong>رعایت جهت مارکت و مومنتوم:</strong> تعداد موارد مغایر با قانون جهت مارکت <b>' + biasViolations + '</b> معامله و موارد مغایر با مومنتوم <b>' + momViolations + '</b> معامله ثبت شده است.</li>');
+  insights.push('<li><strong>افت سرمایه (Drawdown):</strong> Drawdown روزانه <b>$' + ddMetrics.maxDailyDdDollar.toFixed(2) + ' (' + ddMetrics.maxDailyDdPct.toFixed(2) + '%)</b> و Drawdown کل <b>$' + ddMetrics.maxTotalDdDollar.toFixed(2) + ' (' + ddMetrics.maxTotalDdPct.toFixed(2) + '%)</b> محاسبه شده است.</li>');
 
-  box.innerHTML = '<strong>تحلیل هوشمند استراتژی، احساسات و رفتار معاملاتی:</strong><ul>' + insights.join("") + '</ul>';
+  box.innerHTML = '<strong>جمع‌بندی قوانین استراتژی و عملکرد:</strong><ul>' + insights.join("") + '</ul>';
 }
 
 function renderAnalytics() {
@@ -2494,15 +3333,14 @@ function renderAnalytics() {
   const totalPnl = enriched.reduce((acc, m) => acc + m.pnlDollar, 0);
   const wins = enriched.filter(m => m.outcomeCode === "target").length;
   const winRate = trades.length ? ((wins / trades.length) * 100).toFixed(1) : "0.0";
-  const netR = enriched.reduce((acc, m) => acc + m.rrRatio, 0).toFixed(2);
+  const avgRr = trades.length ? (enriched.reduce((acc, m) => acc + m.rrRatio, 0) / trades.length).toFixed(2) : "0.00";
   const violationDays = rows.filter(r => r.violated).length;
-  const violColor = violationDays > 0 ? "var(--danger)" : "var(--success)";
 
   document.getElementById("analyticsKpis").innerHTML =
     '<div class="stat-box"><div class="stat-label">برآیند خالص ($)</div><div class="stat-val">' + totalPnl.toFixed(2) + '</div></div>' +
-    '<div class="stat-box"><div class="stat-label">برآیند کل (R)</div><div class="stat-val">' + netR + 'R</div></div>' +
+    '<div class="stat-box"><div class="stat-label">میانگین R:R</div><div class="stat-val">' + avgRr + 'R</div></div>' +
     '<div class="stat-box"><div class="stat-label">نرخ برد (%)</div><div class="stat-val">' + winRate + '%</div></div>' +
-    '<div class="stat-box"><div class="stat-label">روزهای تخطی از حد ضرر</div><div class="stat-val" style="color:' + violColor + ';">' + violationDays + ' روز</div></div>';
+    '<div class="stat-box"><div class="stat-label">روزهای تخطی از حد ضرر</div><div class="stat-val" style="color:' + (violationDays > 0 ? "var(--danger)" : "var(--success)") + ';">' + violationDays + ' روز</div></div>';
 
   const ddMetrics = computeDrawdownMetrics(trades, baseBalance);
   document.getElementById("analyticsDrawdownBoxes").innerHTML =
@@ -2511,6 +3349,8 @@ function renderAnalytics() {
     '<div class="stat-box"><div class="stat-label">حداکثر Drawdown کل معاملات</div>' +
     '<div class="stat-val" style="color:var(--warning); font-size:16px;">$' + ddMetrics.maxTotalDdDollar.toFixed(2) + ' (' + ddMetrics.maxTotalDdPct.toFixed(2) + '%)</div></div>';
 
+  renderPropComparison(trades, baseBalance, ddMetrics);
+
   const tbody = document.getElementById("dailyRuleBody");
   tbody.innerHTML = "";
   if (!rows.length) {
@@ -2518,9 +3358,8 @@ function renderAnalytics() {
   } else {
     rows.forEach(r => {
       const tr = document.createElement("tr");
-      const pnlColor = r.pnl >= 0 ? "var(--success)" : "var(--danger)";
       tr.innerHTML = '<td>' + r.date + '</td><td>' + r.count + '</td>' +
-        '<td style="color:' + pnlColor + '; font-weight:bold;">' + r.pnl.toFixed(2) + '</td>' +
+        '<td style="color:' + (r.pnl >= 0 ? "var(--success)" : "var(--danger)") + '; font-weight:700;">' + r.pnl.toFixed(2) + '</td>' +
         '<td>' + maxDailyLossAmount.toFixed(2) + '</td>' +
         '<td><span class="badge ' + (r.violated ? "badge-viol" : "badge-ok") + '">' + (r.violated ? "تخطی از حد ضرر" : "رعایت قانون") + '</span></td>' +
         '<td>' + r.excess + '</td>';
@@ -2535,56 +3374,39 @@ function renderAnalytics() {
 function renderAccounting() {
   const d = curData();
   const acc = curAccount();
-  const notice = document.getElementById("accountingAccountNotice");
   if (!acc) return;
-
-  const initBal = parseFloat(acc.balance) || 0;
-  let totalDeposits = 0;
-  let totalWithdraws = 0;
-  const list = getActiveAccountTransactions();
-  list.forEach(tx => {
-    const amt = Math.abs(parseFloat(tx.amount) || 0);
-    if (tx.type === "deposit") totalDeposits += amt;
-    else totalWithdraws += amt;
-  });
-
-  const netTx = totalDeposits - totalWithdraws;
-  const tradesPnl = getActiveAccountTrades()
-    .reduce((sum, t) => sum + calculateTradeMetrics(t, initBal).pnlDollar, 0);
-
-  const liveBalance = initBal + netTx + tradesPnl;
+  const fin = getAccountFinancialSummary(acc);
 
   document.getElementById("liveBalAccName").textContent = acc.name + " (" + (acc.kind === "real" ? "ریل" : "پراپ") + ")";
   const liveEl = document.getElementById("liveBalanceValue");
-  liveEl.textContent = "$" + liveBalance.toFixed(2);
-  liveEl.style.color = liveBalance >= initBal ? "var(--success)" : "var(--danger)";
+  liveEl.textContent = "$" + fin.liveBalance.toFixed(2);
+  liveEl.style.color = fin.liveBalance >= fin.initBal ? "var(--success)" : "var(--danger)";
 
   document.getElementById("accountingBreakdownBoxes").innerHTML =
-    '<div class="stat-box"><div class="stat-label">موجودی اولیه حساب ($)</div><div class="stat-val">$' + initBal.toFixed(2) + '</div></div>' +
-    '<div class="stat-box"><div class="stat-label">مجموع واریزها ($)</div><div class="stat-val" style="color:var(--success);">+$' + totalDeposits.toFixed(2) + '</div></div>' +
-    '<div class="stat-box"><div class="stat-label">مجموع برداشت‌ها ($)</div><div class="stat-val" style="color:var(--danger);">-$' + totalWithdraws.toFixed(2) + '</div></div>' +
-    '<div class="stat-box"><div class="stat-label">سود / زیان معاملات ($)</div><div class="stat-val" style="color:' + (tradesPnl >= 0 ? "var(--success)" : "var(--danger)") + ';">' + (tradesPnl >= 0 ? "+" : "") + '$' + tradesPnl.toFixed(2) + '</div></div>';
+    '<div class="stat-box"><div class="stat-label">موجودی اولیه حساب ($)</div><div class="stat-val">$' + fin.initBal.toFixed(2) + '</div></div>' +
+    '<div class="stat-box"><div class="stat-label">مجموع واریزها ($)</div><div class="stat-val" style="color:var(--success);">+$' + fin.totalDeposits.toFixed(2) + '</div></div>' +
+    '<div class="stat-box"><div class="stat-label">مجموع برداشت‌ها ($)</div><div class="stat-val" style="color:var(--danger);">-$' + fin.totalWithdraws.toFixed(2) + '</div></div>' +
+    '<div class="stat-box"><div class="stat-label">سود / زیان معاملات ($)</div><div class="stat-val" style="color:' + (fin.tradesPnl >= 0 ? "var(--success)" : "var(--danger)") + ';">' + (fin.tradesPnl >= 0 ? "+" : "") + '$' + fin.tradesPnl.toFixed(2) + '</div></div>';
 
-  notice.textContent = "حساب فعال: «" + acc.name + "» (" + (acc.kind === "real" ? "ریل" : "پراپ") + ") | موجودی لحظه‌ای فعلی: $" + liveBalance.toFixed(2);
+  document.getElementById("accountingAccountNotice").textContent = "حساب فعال: «" + acc.name + "» | موجودی لحظه‌ای: $" + fin.liveBalance.toFixed(2);
 
+  const list = getActiveAccountTransactions();
   const body = document.getElementById("transactionsBody");
   body.innerHTML = "";
   if (!list.length) {
     body.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">هیچ تراکنشی در این حساب ثبت نشده است.</td></tr>';
     return;
   }
-
   list.forEach(tx => {
     const tr = document.createElement("tr");
     const isDep = tx.type === "deposit";
     tr.innerHTML = '<td>' + tx.date + '</td>' +
       '<td><span class="badge ' + (isDep ? "badge-real" : "badge-viol") + '">' + (isDep ? "واریز" : "برداشت") + '</span></td>' +
-      '<td style="font-weight:bold; color:' + (isDep ? "var(--success)" : "var(--danger)") + ';">' + (isDep ? "+" : "-") + tx.amount + '</td>' +
+      '<td style="font-weight:700; color:' + (isDep ? "var(--success)" : "var(--danger)") + ';">' + (isDep ? "+" : "-") + tx.amount + '</td>' +
       '<td>' + (tx.note || "-") + '</td>' +
       '<td><button type="button" class="btn btn-sm btn-danger" data-del-tx="' + tx.id + '">حذف</button></td>';
     body.appendChild(tr);
   });
-
   body.querySelectorAll("[data-del-tx]").forEach(btn => {
     btn.addEventListener("click", () => {
       d.transactions = d.transactions.filter(x => x.id !== btn.dataset.delTx);
@@ -2599,10 +3421,8 @@ function saveTransaction() {
   const d = curData();
   const acc = curAccount();
   if (!acc) return showToast("ابتدا یک حساب انتخاب کنید.");
-  const rawAmt = document.getElementById("accAmount").value;
-  const amount = Math.abs(parseFloat(rawAmt));
-  if (!rawAmt || isNaN(amount) || amount <= 0) return showToast("مبلغ معتبر (بزرگ‌تر از صفر) وارد کنید.");
-
+  const amount = Math.abs(parseFloat(document.getElementById("accAmount").value));
+  if (!amount || isNaN(amount) || amount <= 0) return showToast("مبلغ معتبر وارد کنید.");
   const type = document.getElementById("accType").value;
   d.transactions.push({
     id: "tx-" + acc.id + "-" + Date.now(),
@@ -2616,18 +3436,70 @@ function saveTransaction() {
   document.getElementById("accNote").value = "";
   saveState();
   renderAccounting();
-  showToast((type === "deposit" ? "واریز" : "برداشت") + " $" + amount + " در حساب «" + acc.name + "» ثبت شد.");
+  showToast("تراکنش ثبت شد.");
+}
+
+function togglePropChallengeFields() {
+  const kind = document.getElementById("accKindInput").value;
+  const box = document.getElementById("propChallengeFieldsBox");
+  if (box) box.classList.toggle("hidden", kind !== "prop");
+  const phases = parseInt(document.getElementById("accPropPhasesInput").value, 10) || 2;
+  const p2 = document.getElementById("phase2TargetField");
+  const p3 = document.getElementById("phase3TargetField");
+  if (p2) p2.classList.toggle("hidden", phases < 2);
+  if (p3) p3.classList.toggle("hidden", phases < 3);
 }
 
 function renderAccountsManager() {
   const d = curData();
+  togglePropChallengeFields();
+
+  const cardsWrap = document.getElementById("accountsOverviewCards");
+  if (cardsWrap) {
+    cardsWrap.innerHTML = "";
+    d.accounts.forEach(acc => {
+      const fin = getAccountFinancialSummary(acc);
+      const pctColor = fin.pnlPct >= 0 ? "var(--success)" : "var(--danger)";
+      const pctSign = fin.pnlPct >= 0 ? "+" : "";
+      const inactiveLabel = fin.lastDateIso
+        ? (fin.inactiveDays === 0 ? "فعال امروز" : (fin.inactiveDays + " روز غیرفعال"))
+        : "بدون معامله";
+
+      const card = document.createElement("div");
+      card.className = "acc-overview-card" + (acc.id === d.activeAccountId ? " is-active" : "");
+      card.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+        '<strong style="font-size:13.5px; color:var(--accent);">' + acc.name + '</strong>' +
+        '<span class="badge ' + (acc.kind === "real" ? "badge-real" : "badge-prop") + '">' + (acc.kind === "real" ? "ریل" : "پراپ") + '</span>' +
+        '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:baseline;">' +
+        '<span style="font-size:16px; font-weight:700;">$' + fin.liveBalance.toFixed(2) + '</span>' +
+        '<span style="font-size:13px; font-weight:700; color:' + pctColor + ';">' + pctSign + fin.pnlPct.toFixed(2) + '%</span>' +
+        '</div>' +
+        '<div style="font-size:11.5px; color:var(--muted);">مدت غیرفعال بودن: <b style="color:var(--text);">' + inactiveLabel + '</b></div>' +
+        '<div><span class="badge ' + fin.propBadgeClass + '">' + fin.propStatusLabel + '</span></div>';
+      cardsWrap.appendChild(card);
+    });
+  }
+
   const body = document.getElementById("accountsTableBody");
   body.innerHTML = "";
   d.accounts.forEach(acc => {
+    const fin = getAccountFinancialSummary(acc);
+    const pctColor = fin.pnlPct >= 0 ? "var(--success)" : "var(--danger)";
+    const pctSign = fin.pnlPct >= 0 ? "+" : "";
+    const inactiveLabel = fin.lastDateIso
+      ? (fin.inactiveDays === 0 ? "۰ روز (امروز)" : (fin.inactiveDays + " روز"))
+      : "بدون ترید";
+
     const tr = document.createElement("tr");
-    tr.innerHTML = '<td>' + acc.name + '</td>' +
+    tr.innerHTML =
+      '<td><strong>' + acc.name + '</strong></td>' +
       '<td><span class="badge ' + (acc.kind === "real" ? "badge-real" : "badge-prop") + '">' + (acc.kind === "real" ? "ریل" : "پراپ") + '</span></td>' +
-      '<td>' + (acc.broker || "-") + '</td><td>' + (acc.accNumber || "-") + '</td><td>' + acc.balance + '</td>' +
+      '<td style="font-weight:700;">$' + fin.liveBalance.toFixed(2) + '</td>' +
+      '<td style="font-weight:700; color:' + pctColor + ';">' + pctSign + fin.pnlPct.toFixed(2) + '%</td>' +
+      '<td>' + inactiveLabel + '</td>' +
+      '<td><span class="badge ' + fin.propBadgeClass + '">' + fin.propStatusLabel + '</span></td>' +
       '<td style="display:flex; gap:6px;">' +
       '<button type="button" class="btn btn-sm" data-edit-acc="' + acc.id + '">ویرایش</button>' +
       '<button type="button" class="btn btn-sm btn-danger" data-del-acc="' + acc.id + '">حذف</button>' +
@@ -2645,7 +3517,12 @@ function renderAccountsManager() {
       document.getElementById("accBrokerInput").value = acc.broker || "";
       document.getElementById("accNumberInput").value = acc.accNumber || "";
       document.getElementById("accBalanceInput").value = acc.balance;
-      showToast("حساب در فرم قرار گرفت.");
+      document.getElementById("accPropPhasesInput").value = String(acc.propPhases || 2);
+      document.getElementById("accPhase1TargetInput").value = acc.phase1Target ?? 8;
+      document.getElementById("accPhase2TargetInput").value = acc.phase2Target ?? 5;
+      document.getElementById("accPhase3TargetInput").value = acc.phase3Target ?? 4;
+      document.getElementById("accPropStageInput").value = acc.propStage || "phase1";
+      togglePropChallengeFields();
     });
   });
 
@@ -2660,7 +3537,6 @@ function renderAccountsManager() {
       saveState();
       renderAll();
       renderAccountsManager();
-      showToast("حساب و اطلاعات آن حذف شد.");
     });
   });
 }
@@ -2673,21 +3549,45 @@ function saveAccount() {
   const broker = document.getElementById("accBrokerInput").value.trim();
   const accNumber = document.getElementById("accNumberInput").value.trim();
   const balance = parseFloat(document.getElementById("accBalanceInput").value) || 0;
+  const propPhases = parseInt(document.getElementById("accPropPhasesInput").value, 10) || 2;
+  const phase1Target = parseFloat(document.getElementById("accPhase1TargetInput").value) || 8;
+  const phase2Target = parseFloat(document.getElementById("accPhase2TargetInput").value) || 5;
+  const phase3Target = parseFloat(document.getElementById("accPhase3TargetInput").value) || 4;
+  const propStage = document.getElementById("accPropStageInput").value || "phase1";
+
   if (!name) return showToast("نام حساب را وارد کنید.");
 
   if (id) {
     const target = d.accounts.find(a => a.id === id);
-    if (target) Object.assign(target, { name, kind, broker, accNumber, balance });
+    if (target) {
+      Object.assign(target, {
+        name, kind, broker, accNumber, balance,
+        propPhases, phase1Target, phase2Target, phase3Target, propStage
+      });
+    }
   } else {
     const newId = "acc-" + state.sessionUser + "-" + Date.now();
-    d.accounts.push({ id: newId, name, kind, broker, accNumber, balance });
+    d.accounts.push({
+      id: newId,
+      name,
+      kind,
+      broker,
+      accNumber,
+      balance,
+      createdAt: new Date().toISOString().slice(0, 10),
+      propPhases,
+      phase1Target,
+      phase2Target,
+      phase3Target,
+      propStage
+    });
     d.activeAccountId = newId;
   }
   resetAccountForm();
   saveState();
   renderAll();
   renderAccountsManager();
-  showToast("حساب مجزا ذخیره و فعال شد.");
+  showToast("حساب ذخیره شد.");
 }
 
 function resetAccountForm() {
@@ -2696,12 +3596,28 @@ function resetAccountForm() {
   document.getElementById("accBrokerInput").value = "";
   document.getElementById("accNumberInput").value = "";
   document.getElementById("accBalanceInput").value = "";
+  document.getElementById("accPropPhasesInput").value = "2";
+  document.getElementById("accPhase1TargetInput").value = "8";
+  document.getElementById("accPhase2TargetInput").value = "5";
+  document.getElementById("accPhase3TargetInput").value = "4";
+  document.getElementById("accPropStageInput").value = "phase1";
+  togglePropChallengeFields();
 }
 
 function renderFramework() {
   const d = curData();
   const fw = d.framework;
   document.getElementById("fwTechnical").value = fw.technical || "";
+  document.getElementById("fwDecisionRules").value = fw.decisionRules || "";
+  document.getElementById("fwBiasMomentumRules").value = fw.biasMomentumRules || "";
+  document.getElementById("fwAllowedBuyBias").value = fw.allowedBuyBias || "Bullish";
+  document.getElementById("fwAllowedSellBias").value = fw.allowedSellBias || "Bearish";
+  document.getElementById("fwMinMomentum").value = fw.minMomentum || "Moderate";
+  document.getElementById("fwPropMaxDailyDdPct").value = fw.propMaxDailyDdPct ?? 5;
+  document.getElementById("fwPropMaxTotalDdPct").value = fw.propMaxTotalDdPct ?? 10;
+  document.getElementById("fwPropProfitTargetPct").value = fw.propProfitTargetPct ?? 8;
+  document.getElementById("fwPropMinRr").value = fw.propMinRr ?? 1.5;
+  document.getElementById("fwPropNotes").value = fw.propNotes || "";
   document.getElementById("fwRisk").value = fw.risk || "";
   document.getElementById("fwPsychology").value = fw.psychology || "";
   document.getElementById("fwRiskPercent").value = d.settings.riskPercent;
@@ -2709,19 +3625,30 @@ function renderFramework() {
   document.getElementById("fwSessionStart").value = d.settings.sessionStart || "14:30";
   document.getElementById("fwSessionEnd").value = d.settings.sessionEnd || "18:30";
 
+  const decChips = document.getElementById("fwDecisionLevelsChips");
+  if (decChips) {
+    decChips.innerHTML = (d.settings.decisionLevels || []).map((lvl, idx) =>
+      '<span class="tag-chip">' + lvl + ' <button type="button" class="btn btn-sm btn-danger" style="padding:1px 6px;" data-fw-del-dec="' + idx + '">×</button></span>'
+    ).join("") || '<span style="font-size:12px; color:var(--muted);">ناحیه‌ای ثبت نشده است.</span>';
+
+    decChips.querySelectorAll("[data-fw-del-dec]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        d.settings.decisionLevels.splice(parseInt(btn.dataset.fwDelDec, 10), 1);
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
   const chipsBox = document.getElementById("fwSetupsChips");
   chipsBox.innerHTML = (d.settings.setups || []).map((s, idx) =>
     '<span class="tag-chip">' + s + ' <button type="button" class="btn btn-sm btn-danger" style="padding:1px 6px;" data-fw-del-setup="' + idx + '">×</button></span>'
   ).join("") || '<span style="font-size:12px; color:var(--muted);">ستاپ ثبت نشده است.</span>';
-
   chipsBox.querySelectorAll("[data-fw-del-setup]").forEach(btn => {
     btn.addEventListener("click", () => {
       d.settings.setups.splice(parseInt(btn.dataset.fwDelSetup, 10), 1);
       saveState();
-      renderFramework();
-      renderTradeFormExtras();
-      renderFilters();
-      showToast("ستاپ حذف شد.");
+      renderAll();
     });
   });
 
@@ -2729,15 +3656,11 @@ function renderFramework() {
   symChipsBox.innerHTML = (d.settings.symbols || []).map((sym, idx) =>
     '<span class="tag-chip">' + sym + ' <button type="button" class="btn btn-sm btn-danger" style="padding:1px 6px;" data-fw-del-symbol="' + idx + '">×</button></span>'
   ).join("") || '<span style="font-size:12px; color:var(--muted);">نمادی ثبت نشده است.</span>';
-
   symChipsBox.querySelectorAll("[data-fw-del-symbol]").forEach(btn => {
     btn.addEventListener("click", () => {
       d.settings.symbols.splice(parseInt(btn.dataset.fwDelSymbol, 10), 1);
       saveState();
-      renderFramework();
-      renderTradeFormExtras();
-      renderFilters();
-      showToast("نماد حذف شد.");
+      renderAll();
     });
   });
 
@@ -2746,11 +3669,10 @@ function renderFramework() {
   stopListBox.innerHTML = (d.settings.stopTypes || []).map((st, idx) => {
     const p = prices[st] !== undefined ? prices[st] : "";
     return '<div class="tag-chip" style="padding:5px 10px;">' +
-      '<span><strong>' + st + '</strong> — قیمت/مقدار استاپ: <b>' + (p !== "" ? p : "تعیین‌نشده") + '</b></span>' +
+      '<span><strong>' + st + '</strong> — مقدار استاپ: <b>' + (p !== "" ? p : "-") + '</b></span>' +
       '<button type="button" class="btn btn-sm btn-danger" style="padding:1px 6px;" data-fw-del-stop="' + idx + '">×</button>' +
       '</div>';
   }).join("") || '<span style="font-size:12px; color:var(--muted);">نوع استاپی ثبت نشده است.</span>';
-
   stopListBox.querySelectorAll("[data-fw-del-stop]").forEach(btn => {
     btn.addEventListener("click", () => {
       const idx = parseInt(btn.dataset.fwDelStop, 10);
@@ -2759,7 +3681,6 @@ function renderFramework() {
       if (removed && d.settings.stopTypePrices) delete d.settings.stopTypePrices[removed];
       saveState();
       renderAll();
-      showToast("نوع استاپ حذف شد.");
     });
   });
 
@@ -2775,13 +3696,11 @@ function renderFramework() {
       '<div style="margin-top:6px;">' + col.options.map(o => '<span class="tag-chip">' + o + '</span>').join("") + '</div>';
     fwTagList.appendChild(div);
   });
-
   fwTagList.querySelectorAll("[data-fw-rm-col]").forEach(btn => {
     btn.addEventListener("click", () => {
       d.tagColumns.splice(parseInt(btn.dataset.fwRmCol, 10), 1);
       saveState();
       renderAll();
-      showToast("ستون تگ‌دار حذف شد.");
     });
   });
 
@@ -2799,14 +3718,12 @@ function renderFramework() {
       '<button type="button" class="btn btn-sm btn-danger" data-del-chk="' + idx + '">حذف</button>';
     area.appendChild(row);
   });
-
   area.querySelectorAll("[data-chk]").forEach(ch => {
     ch.addEventListener("change", () => {
       fw.checklist[parseInt(ch.dataset.chk, 10)].done = ch.checked;
       saveState();
     });
   });
-
   area.querySelectorAll("[data-del-chk]").forEach(btn => {
     btn.addEventListener("click", () => {
       fw.checklist.splice(parseInt(btn.dataset.delChk, 10), 1);
@@ -2818,13 +3735,14 @@ function renderFramework() {
 
 function renderSettings() {
   const s = curData().settings;
-  document.getElementById("setPanelName").value = s.panelName;
+  document.getElementById("setPanelName").value = s.panelName || "سامانه ثبت ژورنال های معاملاتی پیشرفته";
   document.getElementById("setHeaderColor").value = s.headerColor || "#020617";
   applyTheme(s.theme || "dark");
 }
 
 function renderAll() {
   renderHeaderAndAccounts();
+  renderAccountsManager();
   renderFilters();
   renderTradeFormExtras();
   renderTradesTable();
@@ -2852,10 +3770,39 @@ function addTagColumnFromInputs(nameId, optsId) {
   showToast("ستون تگ‌دار اضافه شد.");
 }
 
+function saveFrameworkFields() {
+  const d = curData();
+  d.framework.technical = document.getElementById("fwTechnical").value;
+  d.framework.decisionRules = document.getElementById("fwDecisionRules").value;
+  d.framework.biasMomentumRules = document.getElementById("fwBiasMomentumRules").value;
+  d.framework.allowedBuyBias = document.getElementById("fwAllowedBuyBias").value;
+  d.framework.allowedSellBias = document.getElementById("fwAllowedSellBias").value;
+  d.framework.minMomentum = document.getElementById("fwMinMomentum").value;
+  d.framework.propMaxDailyDdPct = parseFloat(document.getElementById("fwPropMaxDailyDdPct").value) || 5;
+  d.framework.propMaxTotalDdPct = parseFloat(document.getElementById("fwPropMaxTotalDdPct").value) || 10;
+  d.framework.propProfitTargetPct = parseFloat(document.getElementById("fwPropProfitTargetPct").value) || 8;
+  d.framework.propMinRr = parseFloat(document.getElementById("fwPropMinRr").value) || 1.5;
+  d.framework.propNotes = document.getElementById("fwPropNotes").value;
+  d.framework.risk = document.getElementById("fwRisk").value;
+  d.framework.psychology = document.getElementById("fwPsychology").value;
+  d.settings.riskPercent = parseFloat(document.getElementById("fwRiskPercent").value) || 0.5;
+  d.settings.maxDailyLossPct = parseFloat(document.getElementById("fwMaxDailyLossPct").value) || 1.5;
+  d.settings.sessionStart = document.getElementById("fwSessionStart").value || "14:30";
+  d.settings.sessionEnd = document.getElementById("fwSessionEnd").value || "18:30";
+  saveState();
+  renderAll();
+  switchFrameworkSubpage(activeFrameworkSubpage);
+  showToast("تغییرات ذخیره شد.");
+}
+
 function bindEvents() {
   document.getElementById("tabLoginBtn").addEventListener("click", () => switchAuthTab("login"));
   document.getElementById("tabRegisterBtn").addEventListener("click", () => switchAuthTab("register"));
   document.getElementById("doLoginBtn").addEventListener("click", handleLogin);
+  document.getElementById("btnToggleForgotPass").addEventListener("click", () => {
+    document.getElementById("forgotPassBox").classList.toggle("hidden");
+  });
+  document.getElementById("btnConfirmResetPass").addEventListener("click", handleConfirmResetPass);
   document.getElementById("doRegisterBtn").addEventListener("click", handleRegister);
 
   document.getElementById("btnVerifyPanelTop").addEventListener("click", () => {
@@ -2868,14 +3815,42 @@ function bindEvents() {
   document.getElementById("btnLogoutTop").addEventListener("click", logout);
 
   document.getElementById("btnQuickAddAccount").addEventListener("click", () => {
-    renderAccountsManager();
-    openModal("accountsModal");
+    switchSection("accounts");
   });
-  document.getElementById("closeAccountsModal").addEventListener("click", () => closeModal("accountsModal"));
 
-  document.querySelectorAll(".nav-btn").forEach(btn => {
+  document.getElementById("btnToggleSidebarBar").addEventListener("click", () => {
+    const isHidden = document.getElementById("rightSidebar").classList.contains("aside-hidden");
+    setSidebarCollapsed(!isHidden);
+  });
+  document.getElementById("btnMoveSidebarAside").addEventListener("click", () => {
+    setSidebarCollapsed(true);
+  });
+
+  document.querySelectorAll(".rail-btn[data-sec]").forEach(btn => {
     btn.addEventListener("click", () => switchSection(btn.dataset.sec));
   });
+
+  document.getElementById("btnStrategyDropdownToggle").addEventListener("click", () => {
+    const sub = document.getElementById("strategySubmenu");
+    const isClosed = sub.classList.contains("hidden");
+    if (isClosed) {
+      sub.classList.remove("hidden");
+      document.getElementById("strategyChevron").textContent = "▴";
+      switchSection("framework", activeFrameworkSubpage);
+    } else {
+      sub.classList.add("hidden");
+      document.getElementById("strategyChevron").textContent = "▾";
+    }
+  });
+
+  document.querySelectorAll(".rail-sub-btn[data-fw-sub]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchSection("framework", btn.dataset.fwSub);
+    });
+  });
+
+  document.getElementById("accKindInput").addEventListener("change", togglePropChallengeFields);
+  document.getElementById("accPropPhasesInput").addEventListener("change", togglePropChallengeFields);
 
   document.getElementById("btnAddFilter").addEventListener("click", () => {
     const d = curData();
@@ -2885,8 +3860,6 @@ function bindEvents() {
       saveState();
       renderFilters();
       showToast("فیلتر اضافه شد.");
-    } else {
-      showToast("این فیلتر در نوار فعال وجود دارد.");
     }
   });
 
@@ -2896,7 +3869,7 @@ function bindEvents() {
     renderFilters();
     renderTradesTable();
     renderAnalytics();
-    showToast("فیلترها روی معاملات و آنالیز اعمال شد.");
+    showToast("فیلترها اعمال شد.");
   });
 
   document.getElementById("btnClearAllFilters").addEventListener("click", () => {
@@ -2906,10 +3879,16 @@ function bindEvents() {
     renderFilters();
     renderTradesTable();
     renderAnalytics();
-    showToast("همه فیلترها پاک شدند.");
+    showToast("فیلترها پاک شدند.");
   });
 
-  document.getElementById("btnUploadStatementFile").addEventListener("click", handleStatementFileUpload);
+  document.getElementById("btnPreviewStatementFile").addEventListener("click", handlePreviewStatementFile);
+  document.getElementById("btnCommitDraftTrades").addEventListener("click", commitDraftTrades);
+  document.getElementById("btnCancelDraftTrades").addEventListener("click", () => {
+    draftStatementRows = [];
+    renderDraftStatementTable();
+  });
+
   document.getElementById("trDate").addEventListener("change", (e) => {
     const iso = normalizeToIsoDate(e.target.value);
     document.getElementById("trIsoDate").value = iso;
@@ -2918,7 +3897,8 @@ function bindEvents() {
   document.getElementById("btnParseStatement").addEventListener("click", parseStatementText);
   document.getElementById("btnSaveTrade").addEventListener("click", saveTrade);
   document.getElementById("btnClearTradeForm").addEventListener("click", clearTradeForm);
-  ["trSymbol", "trSide", "trLot", "trEntry", "trStopLoss", "trExit"].forEach(id => {
+
+  ["trSymbol", "trSide", "trLot", "trEntry", "trStopLoss", "trTakeProfit", "trExit"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener("input", updateLiveTradeCalcPreview);
@@ -2934,17 +3914,29 @@ function bindEvents() {
     d.trades = d.trades.filter(t => t.accountId !== acc.id).concat(samples);
     saveState();
     renderAll();
-    showToast("۲۰ معامله نمونه در حساب «" + acc.name + "» بارگذاری شد.");
+    showToast("معاملات نمونه بارگذاری شد.");
   });
 
   document.getElementById("btnRefreshAiAnalysis").addEventListener("click", () => {
     renderAnalytics();
-    showToast("تحلیل AI به‌روزرسانی شد.");
+    showToast("تحلیل به‌روزرسانی شد.");
   });
 
   document.getElementById("btnSaveTx").addEventListener("click", saveTransaction);
   document.getElementById("btnSaveAccount").addEventListener("click", saveAccount);
   document.getElementById("btnResetAccount").addEventListener("click", resetAccountForm);
+
+  document.getElementById("fwAddDecisionLevelBtn").addEventListener("click", () => {
+    const d = curData();
+    const inp = document.getElementById("fwNewDecisionLevelInput");
+    const val = inp.value.trim();
+    if (!val) return;
+    if (!d.settings.decisionLevels.includes(val)) d.settings.decisionLevels.push(val);
+    inp.value = "";
+    saveState();
+    renderAll();
+    switchFrameworkSubpage("fw-decision");
+  });
 
   document.getElementById("fwAddSetupBtn").addEventListener("click", () => {
     const d = curData();
@@ -2954,10 +3946,8 @@ function bindEvents() {
     if (!d.settings.setups.includes(val)) d.settings.setups.push(val);
     inp.value = "";
     saveState();
-    renderFramework();
-    renderTradeFormExtras();
-    renderFilters();
-    showToast("ستاپ اضافه شد.");
+    renderAll();
+    switchFrameworkSubpage("fw-tech");
   });
 
   document.getElementById("fwAddSymbolBtn").addEventListener("click", () => {
@@ -2968,10 +3958,8 @@ function bindEvents() {
     if (!d.settings.symbols.includes(val)) d.settings.symbols.push(val);
     inp.value = "";
     saveState();
-    renderFramework();
-    renderTradeFormExtras();
-    renderFilters();
-    showToast("نماد معاملاتی اضافه شد.");
+    renderAll();
+    switchFrameworkSubpage("fw-symbols");
   });
 
   document.getElementById("fwAddStopTypeBtn").addEventListener("click", () => {
@@ -2987,27 +3975,16 @@ function bindEvents() {
     priceInp.value = "";
     saveState();
     renderAll();
-    showToast("نوع استاپ و قیمت آن ذخیره شد.");
+    switchFrameworkSubpage("fw-stops");
   });
 
   document.getElementById("fwAddTagColBtn").addEventListener("click", () => {
     addTagColumnFromInputs("fwNewTagColName", "fwNewTagColOptions");
+    switchFrameworkSubpage("fw-tags");
   });
 
-  document.getElementById("btnSaveFramework").addEventListener("click", () => {
-    const d = curData();
-    d.framework.technical = document.getElementById("fwTechnical").value;
-    d.framework.risk = document.getElementById("fwRisk").value;
-    d.framework.psychology = document.getElementById("fwPsychology").value;
-    d.settings.riskPercent = parseFloat(document.getElementById("fwRiskPercent").value) || 0.5;
-    d.settings.maxDailyLossPct = parseFloat(document.getElementById("fwMaxDailyLossPct").value) || 1.5;
-    d.settings.sessionStart = document.getElementById("fwSessionStart").value || "14:30";
-    d.settings.sessionEnd = document.getElementById("fwSessionEnd").value || "18:30";
-    saveState();
-    renderTradeFormExtras();
-    renderTradesTable();
-    renderAnalytics();
-    showToast("بخش‌های استراتژی و تایم معاملاتی ذخیره شد.");
+  document.querySelectorAll("[data-save-fw]").forEach(btn => {
+    btn.addEventListener("click", saveFrameworkFields);
   });
 
   document.getElementById("btnAddChecklist").addEventListener("click", () => {
@@ -3018,7 +3995,7 @@ function bindEvents() {
     inp.value = "";
     saveState();
     renderFramework();
-    showToast("آیتم چک‌لیست اضافه شد.");
+    switchFrameworkSubpage("fw-checklist");
   });
 
   document.getElementById("btnToggleTheme").addEventListener("click", () => {
@@ -3026,7 +4003,6 @@ function bindEvents() {
     s.theme = s.theme === "light" ? "dark" : "light";
     applyTheme(s.theme);
     saveState();
-    showToast(s.theme === "light" ? "حالت روشن پنل فعال شد." : "حالت تاریک پنل فعال شد.");
   });
 
   document.getElementById("setLogoFile").addEventListener("change", e => {
@@ -3044,12 +4020,22 @@ function bindEvents() {
 
   document.getElementById("btnSaveSettings").addEventListener("click", () => {
     const s = curData().settings;
-    s.panelName = document.getElementById("setPanelName").value.trim() || "پنل ژورنال معاملاتی";
+    s.panelName = document.getElementById("setPanelName").value.trim() || "سامانه ثبت ژورنال های معاملاتی پیشرفته";
     s.headerColor = document.getElementById("setHeaderColor").value;
     saveState();
     renderAll();
     showToast("تنظیمات کلی ذخیره شد.");
   });
+
+  ["click", "keydown", "scroll"].forEach(ev => {
+    document.addEventListener(ev, () => {
+      if (state.sessionUser && getDeviceSession()) {
+        setDeviceSession(state.sessionUser);
+      }
+    }, { passive: true });
+  });
+
+  setInterval(touchDeviceSession, 30000);
 
   window.addEventListener("resize", () => {
     if (!document.getElementById("sec-analytics").classList.contains("hidden")) {
@@ -3068,15 +4054,17 @@ if (state.sessionUser && state.users[state.sessionUser]) {
   try {
     const cloudState = await pullStateFromCloud();
     if (cloudState) {
+      const localDeviceUser = getDeviceSession();
       state = cloudState;
+      state.sessionUser = (localDeviceUser && state.users[localDeviceUser] && state.users[localDeviceUser].verified)
+        ? localDeviceUser
+        : null;
       memoryState = state;
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildCloudPayload(state)));
       } catch (e) {}
       if (state.sessionUser && state.users[state.sessionUser]) {
         bootApp();
-      } else if (typeof renderAuthView === "function") {
-        try { renderAuthView(); } catch (e) {}
       }
     } else if (state && state.users) {
       await pushStateToCloud(state);
